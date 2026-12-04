@@ -8,7 +8,7 @@
     </title>
     <meta
       name="description"
-      content="Across 1,404 submissions to six ML conferences, eight frontier LLMs miss the same weaknesses and misjudge the same papers—and rebuttal, discussion, and area chairs do not correct them."
+      content="Across 1,404 ML conference submissions, eight LLMs from eight families score only as well as 2.4–3.0 humans, miss 33–47% of weaknesses, and fail to correct shared errors through rebuttal, discussion, or area chairs."
     />
     <meta name="theme-color" content="#faf9f5" />
     <link rel="icon" href="icon.svg?v=fb5215a0" type="image/svg+xml" />
@@ -19,7 +19,7 @@
     />
     <meta
       property="og:description"
-      content="Eight LLMs score papers only as well as 2.4–3.0 humans, miss 33–47% of human-raised weaknesses, and amplify shared errors through discussion. Explore the interactive audit."
+      content="Eight LLMs score only as well as 2.4–3.0 humans, miss 33–47% of human-raised weaknesses, and amplify shared errors in discussion."
     />
     <meta
       property="og:image"
@@ -32,7 +32,7 @@
     />
     <meta
       name="twitter:description"
-      content="Eight frontier LLMs from eight families miss the same weaknesses, conform in discussion, and err unanimously as area chairs. Interactive audit across 1,404 submissions."
+      content="Eight LLMs from eight families miss the same weaknesses, conform in discussion, and err unanimously as area chairs."
     />
     <meta
       name="twitter:image"
@@ -44,15 +44,15 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=acb2a3d6" />
-    <script src="data.js?v=f6cb59f3" defer></script>
-    <script src="project.js?v=c0b3a4e9" defer></script>
+    <link rel="stylesheet" href="project.css?v=ab5edcd2" />
+    <script src="data.js?v=f725a66d" defer></script>
+    <script src="project.js?v=3eedb7ac" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
 
     <main id="top">
-      <!-- HERO (clean academic editorial header, matching State-of-Mind) -->
+      <!-- HERO -->
       <header class="hero" aria-labelledby="paper-title">
         <div class="col hero-col">
           <h1 id="paper-title">
@@ -74,27 +74,23 @@
             <span><sup>*</sup>Equal contribution</span>
           </p>
           <p class="hero-summary">
-            Individual LLM reviewers match a single human reviewer in scoring accuracy—yet panels of
-            <strong>eight models from eight families</strong> miss the same weaknesses, misjudge the
-            same papers, and move together through rebuttal, discussion, and the area chair's
-            decision without correcting their shared errors.
+            Across <strong>1,404 submissions</strong> to six ML venues (2021–2025), panels of
+            <strong>eight LLMs from eight families</strong> miss the same weaknesses and misjudge
+            the same papers—and rebuttal, discussion, and area chairs do not correct them.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#case-study">
-              Walkthrough ↓
-            </a>
             <!-- Uncomment once arXiv ID is assigned:
-            <a class="btn" href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank" rel="noopener">
+            <a class="btn btn-primary" href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank" rel="noopener">
               Paper ↗
             </a>
             -->
             <a
-              class="btn"
+              class="btn btn-primary"
               href="https://github.com/yuxiangwei0808/llm-review-panels"
               target="_blank"
               rel="noopener"
             >
-              &lt;/&gt; Code ↗
+              Code ↗
             </a>
             <a
               class="btn"
@@ -104,109 +100,47 @@
             >
               Dataset ↗
             </a>
-            <a class="btn" href="#citation">
-              “ ” BibTeX
-            </a>
+            <a class="btn" href="#citation">BibTeX ↓</a>
           </div>
         </div>
       </header>
 
-      <!-- STICKY SECTION NAV -->
+      <!-- STICKY NAV -->
       <nav class="topbar" id="topbar" aria-label="Primary navigation">
         <div class="topbar-inner">
           <a class="brand" href="#top" aria-label="LLM Review Panels home">
-            <img src="icon.svg?v=fb5215a0" width="22" height="22" alt="" />
+            <img src="icon.svg?v=fb5215a0" width="21" height="21" alt="" />
             <span>Second Opinions or Echoes?</span>
           </a>
           <div class="topnav">
             <a href="#overview">Overview</a>
-            <a href="#case-study">Case Study</a>
             <a href="#where-fail">Where Panels Fail</a>
+            <a href="#case-study">Case Study</a>
             <a href="#fixes">Tested Fixes</a>
             <a href="#guidelines">Guidelines</a>
-            <a href="#data">Data</a>
-            <a href="#citation">Cite</a>
+            <a href="#data">Data &amp; Cite</a>
           </div>
         </div>
         <div class="read-progress" id="read-progress" aria-hidden="true"></div>
       </nav>
 
-      <!-- COMPACT EDITORIAL STAT RIBBON -->
-      <div class="wide">
-        <div class="stat-ribbon" role="list" aria-label="Headline study numbers">
-          <div class="stat-item" role="listitem">
-            <span class="stat-num num">1,404</span>
-            <span class="stat-desc"><strong>Submissions audited</strong> across 6 ML venues (2021–2025)</span>
-          </div>
-          <div class="stat-item" role="listitem">
-            <span class="stat-num num is-llm">2.4–3.0</span>
-            <span class="stat-desc"><strong>Human-equivalent reviewers</strong> from an 8-LLM, 8-family panel</span>
-          </div>
-          <div class="stat-item" role="listitem">
-            <span class="stat-num num is-err">33–47%</span>
-            <span class="stat-desc"><strong>Human weaknesses missed</strong> by all 8 LLMs (27–40% core rigor)</span>
-          </div>
-          <div class="stat-item" role="listitem">
-            <span class="stat-num num is-err">2–4×</span>
-            <span class="stat-desc"><strong>Higher error correlation</strong> between LLMs than human reviewers</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- §1 OVERVIEW: INTERACTIVE 4-STAGE PIPELINE -->
-      <section id="overview" class="section" aria-labelledby="overview-title">
-        <div class="col">
-          <p class="sec-kicker">§1 Overview</p>
-          <h2 id="overview-title">
-            A panel looks like a committee, but its errors move together at every stage
-          </h2>
-          <p>
-            Peer review relies on independent reviewers to catch distinct flaws and correct one
-            another through deliberation. We benchmark an eight-family LLM panel against the
-            recorded human process on OpenReview across all four stages of an ICLR-style cycle—evaluating
-            each downstream stage in parallel from identical initial reviews, against a matched
-            <em>plain-revision</em> control.
-          </p>
-        </div>
-
+      <!-- §1 OVERVIEW: COMPACT PIPELINE VISUAL -->
+      <section id="overview" class="section section-first" aria-labelledby="overview-title">
         <div class="wide">
           <div class="card stage-card">
-            <div class="card-head">
-              <div class="stage-tabs" role="tablist" aria-label="Peer review pipeline stages">
-                <button
-                  class="stage-tab"
-                  type="button"
-                  role="tab"
-                  aria-selected="true"
-                  data-stage="independent"
-                >
+            <div class="card-head card-head-nowrap">
+              <div class="stage-tabs" role="tablist" aria-label="Four peer review stages">
+                <span class="stage-lead" id="overview-title">4-Stage Audit</span>
+                <button class="stage-tab" type="button" role="tab" aria-selected="true" data-stage="independent">
                   <span class="badge-num">1</span> Independent review
                 </button>
-                <button
-                  class="stage-tab"
-                  type="button"
-                  role="tab"
-                  aria-selected="false"
-                  data-stage="rebuttal"
-                >
+                <button class="stage-tab" type="button" role="tab" aria-selected="false" data-stage="rebuttal">
                   <span class="badge-num">2</span> Rebuttal
                 </button>
-                <button
-                  class="stage-tab"
-                  type="button"
-                  role="tab"
-                  aria-selected="false"
-                  data-stage="discussion"
-                >
+                <button class="stage-tab" type="button" role="tab" aria-selected="false" data-stage="discussion">
                   <span class="badge-num">3</span> Discussion
                 </button>
-                <button
-                  class="stage-tab"
-                  type="button"
-                  role="tab"
-                  aria-selected="false"
-                  data-stage="ac"
-                >
+                <button class="stage-tab" type="button" role="tab" aria-selected="false" data-stage="ac">
                   <span class="badge-num">4</span> Area chair
                 </button>
               </div>
@@ -214,103 +148,53 @@
                 class="fig-trigger"
                 type="button"
                 data-figure="figures/pipeline.svg"
-                data-title="Four review stages and their failure modes (Paper Fig. 2)"
+                data-title="Four review stages, failure modes, and remedies (Paper Fig. 2)"
               >
-                Paper Fig. 2 ⤢
+                Fig. 2 ⤢
               </button>
             </div>
 
             <div class="pipeline-diagram" id="pipeline-diagram"></div>
-
-            <div class="stage-detail" id="stage-detail" aria-live="polite"></div>
+            <p class="stage-caption" id="stage-caption" aria-live="polite"></p>
           </div>
         </div>
       </section>
 
-      <!-- §2 CASE STUDY: CLEAN 4-STAGE WALKTHROUGH + SELF-REVIEW -->
-      <section id="case-study" class="section" aria-labelledby="trace-title">
+      <!-- §2 WHERE PANELS FAIL -->
+      <section id="where-fail" class="section" aria-labelledby="where-title">
         <div class="col">
-          <p class="sec-kicker">§2 Case Study</p>
-          <h2 id="trace-title">Walkthrough: how shared errors persist on one paper</h2>
+          <p class="sec-kicker">§1 Where Panels Fail</p>
+          <h2 id="where-title">Eight LLMs equal only 2.4–3.0 human reviewers</h2>
           <p>
-            To see how these failures unfold in practice, follow one representative rejected ICLR
-            2022 submission from independent review to final decision—or switch tabs to see what
-            happened when the same panel reviewed <strong>the draft of this paper itself</strong>.
+            Single frontier models match or beat an individual human reviewer. Adding seven more
+            models helps far less than adding two humans because LLM scoring errors are
+            <strong>2–4× as correlated</strong> as human errors.
           </p>
         </div>
 
         <div class="wide">
-          <div class="card trace-card">
-            <div class="trace-top">
-              <div class="seg" role="tablist" aria-label="Select example paper">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-pressed="true"
-                  data-trace-mode="case"
-                >
-                  A Rejected ICLR 2022 Paper
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-pressed="false"
-                  data-trace-mode="self"
-                >
-                  This Paper Itself (Appendix I)
-                </button>
-              </div>
-              <button
-                class="fig-trigger"
-                type="button"
-                data-figure="figures/case-study.svg"
-                data-title="Case study: One rejected ICLR 2022 submission across four stages (Paper Fig. 3)"
-              >
-                Paper Fig. 3 ⤢
-              </button>
+          <!-- Compact venue bar -->
+          <div class="compact-bar">
+            <div class="seg seg-compact" id="era-pills" role="group" aria-label="Select venue era">
+              <button type="button" aria-pressed="true" data-venue="2023-25">2023–25 Venues</button>
+              <button type="button" aria-pressed="false" data-venue="2021-22">2021–22 Venues</button>
             </div>
-
-            <div id="trace-body"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- §3 WHERE PANELS FAIL: DIMINISHING RETURNS, BLIND SPOTS & CEILING -->
-      <section id="where-fail" class="section" aria-labelledby="scaling-title">
-        <div class="col">
-          <p class="sec-kicker">§3 Where Panels Fail</p>
-          <h2 id="scaling-title">
-            More LLMs add far less value than more humans
-          </h2>
-          <p>
-            The bottleneck is not individual model quality: top single LLMs match or beat one human
-            reviewer's correlation with a held-out human rating. Yet LLM scoring errors are
-            <strong>two to four times as correlated</strong> as human errors, so adding more models
-            hits an asymptotic ceiling almost immediately.
-          </p>
-        </div>
-
-        <div class="wide">
-          <!-- Shared venue selector -->
-          <div class="toolbar-card">
-            <div class="toolbar-row">
-              <span class="toolbar-label">Venue</span>
-              <div class="seg seg-compact" id="venue-pills" role="group" aria-label="Select venue">
-                <button type="button" aria-pressed="true" data-venue="2023-25">2023–25 Pooled</button>
-                <button type="button" aria-pressed="false" data-venue="2021-22">2021–22 Pooled</button>
-                <button type="button" aria-pressed="false" data-venue="ICLR 2021">ICLR 21</button>
-                <button type="button" aria-pressed="false" data-venue="ICLR 2022">ICLR 22</button>
-                <button type="button" aria-pressed="false" data-venue="NeurIPS 2022">NeurIPS 22</button>
-                <button type="button" aria-pressed="false" data-venue="NeurIPS 2023">NeurIPS 23</button>
-                <button type="button" aria-pressed="false" data-venue="ICLR 2025">ICLR 25</button>
-                <button type="button" aria-pressed="false" data-venue="ICML 2025">ICML 25</button>
-              </div>
-              <div class="predisc-wrap" id="predisc-wrap" hidden>
-                <span class="toolbar-label">Human ratings</span>
-                <div class="seg seg-compact" id="predisc-pills" role="group" aria-label="Human rating timing">
-                  <button type="button" aria-pressed="true" data-rating-mode="final">Final</button>
-                  <button type="button" aria-pressed="false" data-rating-mode="initial">Pre-discussion</button>
-                </div>
+            <label class="venue-select-wrap">
+              <span class="sr-only">Inspect a single conference</span>
+              <select id="venue-select" class="venue-select" aria-label="Inspect a single conference">
+                <option value="">Single venue…</option>
+                <option value="ICLR 2021">ICLR 2021 (pre-ChatGPT)</option>
+                <option value="ICLR 2022">ICLR 2022 (pre-ChatGPT)</option>
+                <option value="NeurIPS 2022">NeurIPS 2022 (pre-ChatGPT)</option>
+                <option value="NeurIPS 2023">NeurIPS 2023</option>
+                <option value="ICLR 2025">ICLR 2025</option>
+                <option value="ICML 2025">ICML 2025</option>
+              </select>
+            </label>
+            <div class="predisc-wrap" id="predisc-wrap" hidden>
+              <div class="seg seg-compact" id="predisc-pills" role="group" aria-label="Human rating timing">
+                <button type="button" aria-pressed="true" data-rating-mode="final">Final ratings</button>
+                <button type="button" aria-pressed="false" data-rating-mode="initial">Pre-discussion</button>
               </div>
             </div>
           </div>
@@ -322,7 +206,7 @@
                 <div class="card-head-text">
                   <h3 class="card-title">Adding reviewers: LLMs vs. humans</h3>
                   <p class="card-sub" id="scaling-subtitle">
-                    Correlation with a held-out human rating as committee size grows
+                    Correlation with a held-out human rating (click any point)
                   </p>
                 </div>
                 <button
@@ -334,24 +218,21 @@
                   Fig. 1 ⤢
                 </button>
               </div>
-
               <div class="legend-inline">
-                <span><i class="leg-solid" style="background:var(--llm)"></i>8-LLM Panel (95% CI)</span>
-                <span><i class="leg-dash" style="border-color:var(--human)"></i>Human Committee (95% CI)</span>
+                <span><i class="leg-solid" style="background:var(--llm)"></i>8-LLM Panel</span>
+                <span><i class="leg-dash" style="border-color:var(--human)"></i>Human Committee</span>
               </div>
-              <div class="scrub-bar" id="scaling-readout"></div>
               <div class="chart-box" id="scaling-chart"></div>
-              <div class="k-picker" id="k-picker" role="group" aria-label="Inspect panel size k"></div>
-              <div class="mini-stats" id="scaling-mechanics"></div>
+              <p class="card-footnote" id="scaling-note"></p>
             </div>
 
             <!-- Right: Single-model leaderboard -->
             <div class="card">
               <div class="card-head card-head-nowrap">
                 <div class="card-head-text">
-                  <h3 class="card-title">Individual accuracy: top LLMs match humans</h3>
+                  <h3 class="card-title">Single-model accuracy vs. 1 human</h3>
                   <p class="card-sub" id="leaderboard-subtitle">
-                    Individual model correlation with a held-out human rating vs. 1 human reviewer
+                    Individual correlation with a held-out human rating
                   </p>
                 </div>
                 <span class="tag-pill tag-llm">8 families</span>
@@ -361,15 +242,16 @@
             </div>
           </div>
 
-          <!-- Blind Spots Card -->
+          <!-- Compact 2-Tab Secondary Card: Blind Spots | Why a Ceiling Exists -->
           <div class="card card-mt">
             <div class="card-head card-head-nowrap">
-              <div class="card-head-text">
-                <h3 class="card-title">Shared blind spots: 33–47% of weaknesses missed</h3>
-                <p class="card-sub">
-                  Left: share of human-raised weaknesses absent from all pooled reviews. Right:
-                  nearly half of missed flaws are substantive—and 27–40% concern core scientific rigor.
-                </p>
+              <div class="seg seg-compact" role="tablist" aria-label="Why panels fall short">
+                <button type="button" role="tab" aria-pressed="true" data-mech-tab="blindspots">
+                  Shared Blind Spots (33–47% missed)
+                </button>
+                <button type="button" role="tab" aria-pressed="false" data-mech-tab="ceiling">
+                  Why More Models Hit a Ceiling (Interactive)
+                </button>
               </div>
               <button
                 class="fig-trigger"
@@ -377,96 +259,103 @@
                 data-figure="figures/missed-weaknesses.svg"
                 data-title="Human-raised weaknesses missed by every review (Paper Fig. 4)"
               >
-                Paper Fig. 4 ⤢
+                Fig. 4 ⤢
               </button>
             </div>
-            <div class="grid-blindspots">
-              <div>
+
+            <div id="mech-blindspots">
+              <div class="grid-blindspots">
                 <div class="chart-box" id="miss-chart"></div>
-                <p class="card-footnote">
-                  Human curve reaches 0% at 4 reviewers by construction (own-review reference).
-                  Against a held-out human reviewer on ICLR 2022, even 24 LLM reviews still miss 31%.
+                <div class="blindspot-summary" id="rigor-summary"></div>
+              </div>
+            </div>
+
+            <div id="mech-ceiling" hidden>
+              <div class="sandbox-top">
+                <p class="card-sub" style="margin:0">
+                  Averaging shrinks idiosyncratic error <code class="inline-eq">(V−C)/k</code>,
+                  leaving shared error <code class="inline-eq">C</code> untouched:
+                  <code class="inline-eq">Var(ē<sub>k</sub>) = C + (V−C)/k</code>.
                 </p>
-              </div>
-              <div>
-                <div class="rigor-header">
-                  <span class="toolbar-label">Composition of missed weaknesses</span>
-                  <span class="num muted-sm" id="rigor-venue-label">All 6 venues</span>
+                <div class="preset-btns">
+                  <button class="chip-btn" type="button" data-sim-preset="human">Humans (ρ=0.22)</button>
+                  <button class="chip-btn" type="button" data-sim-preset="llm">LLMs (ρ=0.61)</button>
+                  <button class="chip-btn" type="button" data-sim-preset="disc">Post-discussion (ρ=0.78)</button>
                 </div>
-                <div id="rigor-bars"></div>
               </div>
-            </div>
-          </div>
-
-          <!-- Distill-Style Shared-Error Ceiling Simulator -->
-          <div class="card card-mt sandbox-card">
-            <div class="card-head">
-              <div class="card-head-text">
-                <p class="sandbox-kicker">Why It Happens · Appendix E</p>
-                <h3 class="card-title">Why adding more models hits a ceiling</h3>
-                <p class="card-sub">
-                  Averaging shrinks idiosyncratic error <code class="inline-eq">(V − C) / k</code>,
-                  but leaves shared error covariance <code class="inline-eq">C</code> intact:
-                  <code class="inline-eq">Var(ē<sub>k</sub>) = C + (V − C) / k</code>.
-                </p>
+              <div class="sandbox-controls">
+                <label class="slider-field">
+                  <div class="slider-top">
+                    <span>Committee size <strong>k</strong></span>
+                    <output class="num" id="sim-k-val">8</output>
+                  </div>
+                  <input id="sim-k" type="range" min="1" max="50" step="1" value="8" />
+                </label>
+                <label class="slider-field">
+                  <div class="slider-top">
+                    <span>Error correlation <strong>ρ<sub>e</sub></strong></span>
+                    <output class="num" id="sim-rho-val">0.51</output>
+                  </div>
+                  <input id="sim-rho" type="range" min="0.05" max="0.85" step="0.01" value="0.51" />
+                </label>
               </div>
-              <div class="preset-btns">
-                <button class="chip-btn" type="button" data-sim-preset="human">
-                  Human pair (ρ = 0.22)
-                </button>
-                <button class="chip-btn" type="button" data-sim-preset="llm">
-                  LLM panel (ρ = 0.61)
-                </button>
-                <button class="chip-btn" type="button" data-sim-preset="disc">
-                  Post-discussion (ρ = 0.78)
-                </button>
-              </div>
-            </div>
-
-            <div class="sandbox-controls">
-              <label class="slider-field">
-                <div class="slider-top">
-                  <span>Committee size <strong>k</strong></span>
-                  <output class="num" id="sim-k-val">8 reviewers</output>
-                </div>
-                <input id="sim-k" type="range" min="1" max="50" step="1" value="8" />
-              </label>
-              <label class="slider-field">
-                <div class="slider-top">
-                  <span>Pairwise error correlation <strong>ρ<sub>e</sub></strong></span>
-                  <output class="num" id="sim-rho-val">0.51</output>
-                </div>
-                <input id="sim-rho" type="range" min="0.05" max="0.85" step="0.01" value="0.51" />
-              </label>
-            </div>
-
-            <div class="sandbox-grid">
-              <div class="sandbox-panel">
-                <div class="panel-label">Panel error variance decomposition</div>
+              <div class="sandbox-grid">
                 <div id="sim-decomp"></div>
-              </div>
-              <div class="sandbox-panel">
-                <div class="panel-label">Predicted correlation with human mean (k = 1 → 50)</div>
                 <div id="sim-curve"></div>
               </div>
+              <p class="card-footnote" id="sim-callout"></p>
             </div>
-            <p class="callout" id="sim-callout"></p>
           </div>
         </div>
       </section>
 
-      <!-- §4 TESTED FIXES (Can We Fix It?) -->
+      <!-- §3 CASE STUDY WALKTHROUGH -->
+      <section id="case-study" class="section" aria-labelledby="trace-title">
+        <div class="col">
+          <p class="sec-kicker">§2 Case Study</p>
+          <h2 id="trace-title">How shared errors persist on a single paper</h2>
+          <p>
+            Follow one median rejected ICLR 2022 submission from first review to final decision—or
+            switch tabs to see the same eight models review <strong>this paper itself</strong>.
+          </p>
+        </div>
+
+        <div class="wide">
+          <div class="card trace-card">
+            <div class="trace-top">
+              <div class="seg seg-compact" role="tablist" aria-label="Select example paper">
+                <button type="button" role="tab" aria-pressed="true" data-trace-mode="case">
+                  Rejected ICLR 2022 Paper
+                </button>
+                <button type="button" role="tab" aria-pressed="false" data-trace-mode="self">
+                  This Paper Itself (Appendix I)
+                </button>
+              </div>
+              <button
+                id="case-fig-btn"
+                class="fig-trigger"
+                type="button"
+                data-figure="figures/case-study.svg"
+                data-title="Case study: One rejected ICLR 2022 submission (Paper Fig. 3)"
+              >
+                Fig. 3 ⤢
+              </button>
+            </div>
+
+            <div id="trace-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- §4 TESTED FIXES -->
       <section id="fixes" class="section" aria-labelledby="remedies-title">
         <div class="col">
-          <p class="sec-kicker">§4 Can We Fix It?</p>
-          <h2 id="remedies-title">
-            Do intuitive fixes help? They change the text, not the scores
-          </h2>
+          <p class="sec-kicker">§3 Can We Fix It?</p>
+          <h2 id="remedies-title">Intuitive fixes change the text, not the scores</h2>
           <p>
-            We test six intuitive fixes targeting <em>who</em> sits on the panel, <em>what</em>
-            reviewers read, <em>how</em> they interact, and <em>who</em> decides. Most meet their
-            narrow textual aims—and push scores down across 75–86% of papers—yet none restores
-            independent judgment while improving scoring accuracy.
+            We test six fixes across <em>who</em> reviews, <em>what</em> they read, <em>how</em>
+            they discuss, and <em>who</em> decides. Most broaden written critiques and push scores
+            down together, yet none restores independent judgment while improving accuracy.
           </p>
         </div>
 
@@ -474,263 +363,135 @@
           <div class="card lab-card">
             <div class="card-head card-head-nowrap">
               <div class="card-head-text">
-                <h3 class="card-title">Compare every tested fix</h3>
+                <h3 class="card-title">Compare the six tested fixes</h3>
                 <p class="card-sub">
-                  Select an intervention on the left to compare its effect against a plain revision and an idealized full fix.
+                  Pick a fix to see its pooled effect against a plain revision and an idealized full fix.
                 </p>
               </div>
-              <div class="lab-head-right">
-                <div class="seg seg-compact" id="remedy-era-pills" role="group" aria-label="Remedy era">
-                  <button type="button" aria-pressed="true" data-rem-era="pooled">All 6 pooled</button>
-                  <button type="button" aria-pressed="false" data-rem-era="2021-22">2021–22</button>
-                  <button type="button" aria-pressed="false" data-rem-era="2023-25">2023–25</button>
-                </div>
-                <button
-                  class="fig-trigger"
-                  type="button"
-                  data-figure="figures/remedy-effects.svg"
-                  data-title="How the remedies change scores (Paper Fig. 5)"
-                >
-                  Paper Fig. 5 ⤢
-                </button>
-              </div>
+              <button
+                class="fig-trigger"
+                type="button"
+                data-figure="figures/remedy-effects.svg"
+                data-title="How the remedies change scores (Paper Fig. 5)"
+              >
+                Fig. 5 ⤢
+              </button>
             </div>
 
             <div class="lab-two-col">
-              <div class="lab-sidebar" id="remedy-selector" role="radiogroup" aria-label="Select remedy"></div>
+              <div class="lab-sidebar" id="remedy-selector" role="radiogroup" aria-label="Select tested fix"></div>
               <div class="lab-output" id="remedy-stage" aria-live="polite"></div>
-            </div>
-          </div>
-
-          <!-- Compact Table 3 Scorecard -->
-          <div class="card card-mt">
-            <div class="card-head">
-              <div class="card-head-text">
-                <h3 class="card-title">Summary scorecard across all six remedies</h3>
-                <p class="card-sub">
-                  Click any row to load its detailed readout in the switchboard above (Table 3).
-                </p>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="scorecard-table" id="scorecard-table">
-                <thead>
-                  <tr>
-                    <th>Lever &amp; Design</th>
-                    <th>Aim</th>
-                    <th>Aim met?</th>
-                    <th>Panel scores better?</th>
-                  </tr>
-                </thead>
-                <tbody id="scorecard-body"></tbody>
-              </table>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- §5 FOUR DESIGN GUIDELINES -->
+      <!-- §5 FOUR GUIDELINES -->
       <section id="guidelines" class="section" aria-labelledby="guidelines-title">
         <div class="col">
-          <p class="sec-kicker">§5 Practical Takeaways</p>
-          <h2 id="guidelines-title">Four design guidelines for LLM review panels</h2>
-          <p>
-            Current LLMs are genuinely useful for expanding the surface area of written critique,
-            while collective scoring and final decisions should remain anchored by humans.
-          </p>
+          <p class="sec-kicker">§4 Design Guidelines</p>
+          <h2 id="guidelines-title">Four guidelines for LLM review panels</h2>
         </div>
 
         <div class="wide">
           <div class="guidelines-grid">
             <article class="guide-card">
-              <div class="guide-top">
-                <span class="guide-id num">G1</span>
-                <span class="tag-pill">Multi-agent protocols</span>
-              </div>
-              <h3>Benchmark deliberation against independent score averaging</h3>
+              <span class="guide-id num">G1</span>
+              <h3>Benchmark discussion against plain averaging</h3>
               <p>
-                Neither full nor restricted discussion improved scoring on any venue; instead,
-                deliberation halved score spread, raised error correlation by
-                <span class="num">+0.14</span> to <span class="num">+0.29</span>, and worsened
-                misjudgments on four of six venues. Only adopt debate if it demonstrably beats a
-                plain pre-discussion average.
+                Deliberation raised error correlation by <span class="num">+0.14</span> to
+                <span class="num">+0.29</span> without improving scores; keep independent averages
+                unless debate beats them.
               </p>
             </article>
 
             <article class="guide-card">
-              <div class="guide-top">
-                <span class="guide-id num">G2</span>
-                <span class="tag-pill">Panel composition</span>
-              </div>
-              <h3>Prioritize individual model capability over family diversity</h3>
+              <span class="guide-id num">G2</span>
+              <h3>Prioritize model strength over family count</h3>
               <p>
-                Expanding from four to eight families lifted score correlation by
-                <span class="num">+0.04</span> largely because the added models were individually
-                stronger—not more independent. Error correlation actually rose
-                (<span class="num">+0.05</span> to <span class="num">+0.07</span>), and the four
-                strongest models alone match all eight.
+                More model families helped via stronger individual models—the top four models alone
+                match all eight, while error correlation rises.
               </p>
             </article>
 
             <article class="guide-card">
-              <div class="guide-top">
-                <span class="guide-id num">G3</span>
-                <span class="tag-pill">Qualitative assistance</span>
-              </div>
-              <h3>Use specialized roles and notes to expand critique coverage</h3>
+              <span class="guide-id num">G3</span>
+              <h3>Use roles and notes for critique coverage</h3>
               <p>
-                Assigning focus roles trims missed weaknesses by 2–4 points on 2021–22 venues, and
-                models weave 56–66% of human-identified notes into their written critiques—yet
-                numerical rankings stay decoupled. Use roles and feedback to surface candidate flaws
-                for human inspection, not to repair scores.
+                Specialized roles and feedback surface overlooked weaknesses for humans, even though
+                numerical scores stay decoupled.
               </p>
             </article>
 
             <article class="guide-card">
-              <div class="guide-top">
-                <span class="guide-id num">G4</span>
-                <span class="tag-pill">Conference policy</span>
-              </div>
-              <h3>Keep scoring, meta-review, and borderline adjudication human</h3>
+              <span class="guide-id num">G4</span>
+              <h3>Keep scoring and decisions with humans</h3>
               <p>
-                Eight LLMs deliver only 2.4–3.0 humans of scoring power, miss over a third of
-                human-raised flaws, and drive 9/9 LLM area chairs to unanimous wrong decisions on
-                <span class="num">11.2%</span> of papers (86% false accepts). When a borderline
-                submission needs an independent second opinion, recruit an extra human reviewer.
+                Eight LLMs equal only 2.4–3.0 humans and drive 9/9 AI chairs to unanimous errors on
+                <span class="num">11.2%</span> of papers (86% false accepts).
               </p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- §6 OPEN DATA, FIGURES & CITATION -->
+      <!-- §6 DATA & CITATION -->
       <section id="data" class="section" aria-labelledby="data-title">
         <div class="col">
-          <p class="sec-kicker">§6 Open Artifacts</p>
-          <h2 id="data-title">Data, code, and reproducibility</h2>
+          <p class="sec-kicker">§5 Data &amp; Citation</p>
+          <h2 id="data-title">Open traces, code, and BibTeX</h2>
           <p>
-            We release the complete multi-stage review traces, area chair meta-reviews, remedy runs,
-            prompts, analysis scripts, and 300 human annotations of missed weaknesses so future
-            models and protocols can be benchmarked against real human committees.
+            We release all multi-stage LLM review traces, area chair decisions, prompts, scripts,
+            and 300 human weakness annotations (paper PDFs and full human reviews omitted).
           </p>
-        </div>
 
-        <div class="wide">
-          <div class="grid-2">
-            <div class="card artifact-card">
-              <div class="artifact-head">
-                <h3>Hugging Face Dataset</h3>
-                <span class="license-pill">CC BY 4.0</span>
+          <div class="artifact-row">
+            <a
+              class="artifact-link"
+              href="https://huggingface.co/datasets/stanjsx/llm-review-panels"
+              target="_blank"
+              rel="noopener"
+            >
+              <div>
+                <strong>Hugging Face Dataset</strong>
+                <span class="muted-sm">stanjsx/llm-review-panels · CC BY 4.0</span>
               </div>
-              <p>
-                Multi-stage reviews from 8 model families across 1,404 submissions, 9 LLM area
-                chairs, 6 remedy conditions, self-review traces, and human annotations of weakness
-                coverage and note adoption. Complete paper PDFs and full human review texts are
-                omitted out of respect for authors and reviewers.
-              </p>
-              <a
-                class="text-arrow"
-                href="https://huggingface.co/datasets/stanjsx/llm-review-panels"
-                target="_blank"
-                rel="noopener"
-              >
-                stanjsx/llm-review-panels ↗
-              </a>
-            </div>
-
-            <div class="card artifact-card">
-              <div class="artifact-head">
-                <h3>GitHub Code &amp; Prompts</h3>
-                <span class="license-pill">MIT License</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              class="artifact-link"
+              href="https://github.com/yuxiangwei0808/llm-review-panels"
+              target="_blank"
+              rel="noopener"
+            >
+              <div>
+                <strong>GitHub Code &amp; Prompts</strong>
+                <span class="muted-sm">yuxiangwei0808/llm-review-panels · MIT</span>
               </div>
-              <p>
-                Full panel runner, prompt templates for every review stage and remedy, automated
-                weakness extractor and coverage judge, and every analysis script behind the paper's
-                tables, confidence intervals, and figures.
-              </p>
-              <a
-                class="text-arrow"
-                href="https://github.com/yuxiangwei0808/llm-review-panels"
-                target="_blank"
-                rel="noopener"
-              >
-                yuxiangwei0808/llm-review-panels ↗
-              </a>
-            </div>
+              <span aria-hidden="true">↗</span>
+            </a>
           </div>
 
-          <!-- Paper figures quick gallery -->
-          <div class="figures-bar card card-mt">
-            <div class="figures-bar-text">
-              <strong>Original publication figures</strong>
-              <span>Inspect any full-resolution vector figure from the manuscript with zoom and pan.</span>
-            </div>
-            <div class="figures-bar-btns">
-              <button
-                class="chip-btn"
-                type="button"
-                data-figure="figures/scaling.svg"
-                data-title="Fig. 1 — Scaling LLM reviewers vs. human committees"
-              >
-                Fig. 1 Scaling ⤢
-              </button>
-              <button
-                class="chip-btn"
-                type="button"
-                data-figure="figures/pipeline.svg"
-                data-title="Fig. 2 — Four review stages, failure modes, and remedies"
-              >
-                Fig. 2 Pipeline ⤢
-              </button>
-              <button
-                class="chip-btn"
-                type="button"
-                data-figure="figures/case-study.svg"
-                data-title="Fig. 3 — Rejected ICLR 2022 case study across four stages"
-              >
-                Fig. 3 Case Study ⤢
-              </button>
-              <button
-                class="chip-btn"
-                type="button"
-                data-figure="figures/missed-weaknesses.svg"
-                data-title="Fig. 4 — Human-raised weaknesses missed by pooled reviews"
-              >
-                Fig. 4 Blind Spots ⤢
-              </button>
-              <button
-                class="chip-btn"
-                type="button"
-                data-figure="figures/remedy-effects.svg"
-                data-title="Fig. 5 — Remedy score shifts, score correlation, and error correlation"
-              >
-                Fig. 5 Remedies ⤢
-              </button>
-            </div>
+          <div class="fig-strip">
+            <span class="muted-sm">Paper figures:</span>
+            <button class="chip-btn" type="button" data-figure="figures/scaling.svg" data-title="Fig. 1 — Scaling LLMs vs. humans">Fig. 1 ⤢</button>
+            <button class="chip-btn" type="button" data-figure="figures/pipeline.svg" data-title="Fig. 2 — Four review stages">Fig. 2 ⤢</button>
+            <button class="chip-btn" type="button" data-figure="figures/case-study.svg" data-title="Fig. 3 — ICLR 2022 case study">Fig. 3 ⤢</button>
+            <button class="chip-btn" type="button" data-figure="figures/missed-weaknesses.svg" data-title="Fig. 4 — Missed weaknesses">Fig. 4 ⤢</button>
+            <button class="chip-btn" type="button" data-figure="figures/remedy-effects.svg" data-title="Fig. 5 — Remedy effects">Fig. 5 ⤢</button>
           </div>
-        </div>
-      </section>
 
-      <section id="citation" class="section" aria-labelledby="citation-title">
-        <div class="col">
-          <div class="citation-head">
-            <div>
-              <p class="sec-kicker">Citation</p>
-              <h2 id="citation-title">BibTeX</h2>
+          <div id="citation" class="citation-wrap">
+            <div class="citation-head">
+              <h3>BibTeX</h3>
+              <button id="copy-bibtex" class="btn btn-sm" type="button">Copy</button>
             </div>
-            <button id="copy-bibtex" class="btn btn-sm" type="button">Copy BibTeX</button>
-          </div>
-          <pre class="bibtex-box"><code id="bibtex">@misc{wei2026secondopinions,
+            <pre class="bibtex-box"><code id="bibtex">@misc{wei2026secondopinions,
   title  = {Second Opinions or Echoes? Measuring Shared Errors Across LLM Peer Review Stages},
   author = {Wei, Yuxiang and Ruan, Sherry and Jiang, Liwei and Lan, Qizhen and Mueller, Jonas},
   year   = {2026}
 }</code></pre>
-          <p class="ethics-note">
-            <strong>Scope &amp; ethics note:</strong> Peer review has no objective ground truth; we
-            measure panels against the recorded human process (including pre-discussion snapshots on
-            ICLR 2021 and ICLR 2025). Our reviewers read only the paper text without executing code
-            or searching the literature.
-          </p>
+          </div>
         </div>
       </section>
     </main>
@@ -743,41 +504,27 @@
     >
       <div class="viewer-heading">
         <h2 id="figure-viewer-title">Paper figure</h2>
-        <button id="figure-close" type="button" autofocus>
-          Close <span aria-hidden="true">×</span>
-        </button>
+        <button id="figure-close" type="button" autofocus>Close ×</button>
       </div>
       <div class="viewer-toolbar" aria-label="Figure zoom controls">
         <button id="figure-smaller" type="button" aria-label="Zoom out">−</button>
         <output id="figure-scale" class="num" aria-live="polite">100%</output>
         <button id="figure-larger" type="button" aria-label="Zoom in">+</button>
-        <button id="figure-fit" type="button">Fit to view</button>
+        <button id="figure-fit" type="button">Fit</button>
       </div>
-      <div
-        id="figure-viewport"
-        tabindex="0"
-        role="region"
-        aria-label="Enlarged figure; scroll to pan"
-      >
+      <div id="figure-viewport" tabindex="0" role="region" aria-label="Enlarged figure">
         <img id="figure-image" alt="" />
       </div>
-      <p id="figure-viewer-help">
-        Use + and − to zoom, or scroll inside the viewport to inspect fine labels.
-      </p>
+      <p id="figure-viewer-help">Use + and − to zoom; scroll to pan.</p>
     </dialog>
 
     <footer class="site-footer">
-      <div class="wide footer-inner">
-        <a class="brand" href="#top">
-          <img src="icon.svg?v=fb5215a0" width="22" height="22" alt="" />
-          <span>LLM Review Panels</span>
-        </a>
+      <div class="col footer-inner">
+        <span class="muted-sm">Second Opinions or Echoes? · 2026</span>
         <div class="footer-links">
           <a href="https://github.com/yuxiangwei0808/llm-review-panels" target="_blank" rel="noopener">GitHub</a>
           <a href="https://huggingface.co/datasets/stanjsx/llm-review-panels" target="_blank" rel="noopener">Hugging Face</a>
-          <a href="#case-study">Case Study</a>
-          <a href="#fixes">Tested Fixes</a>
-          <a href="#citation">BibTeX</a>
+          <a href="#top">Back to top ↑</a>
         </div>
       </div>
     </footer>

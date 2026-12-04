@@ -13,28 +13,24 @@
 
   const MODEL_BY_ID = Object.fromEntries(D.models.map((m) => [m.id, m]));
   const CHAIR_BY_ID = Object.fromEntries(D.chairs.map((c) => [c.id, c]));
-  const modelShort = (id) => MODEL_BY_ID[id]?.short || id;
   const modelName = (id) => MODEL_BY_ID[id]?.name || id;
   const chairName = (id) => CHAIR_BY_ID[id]?.name || id;
-  const chairShort = (id) => CHAIR_BY_ID[id]?.short || id;
 
-  const fmtSigned = (v, d = 2) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}`;
-  const fmtPct = (v, d = 0) => `${(v * 100).toFixed(d)}%`;
-  const sd = (arr) => {
-    const m = arr.reduce((a, b) => a + b, 0) / arr.length;
-    return Math.sqrt(arr.reduce((a, b) => a + (b - m) ** 2, 0) / arr.length);
+  const fmtSigned = (v, d = 2) => {
+    const clean = Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v;
+    if (clean === 0) return (0).toFixed(d);
+    return `${clean > 0 ? "+" : "−"}${Math.abs(clean).toFixed(d)}`;
   };
   const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
 
   /* =========================================================================
-     0. Reading Progress Bar & Sticky Topnav Active State
+     0. Reading Progress & Active Nav
      ========================================================================= */
   const progressBar = $("#read-progress");
   function updateProgress() {
     if (!progressBar) return;
     const h = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
-    progressBar.style.width = `${pct.toFixed(1)}%`;
+    progressBar.style.width = `${h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)).toFixed(1) : 0}%`;
   }
   window.addEventListener("scroll", updateProgress, { passive: true });
   updateProgress();
@@ -44,90 +40,56 @@
     .map((a) => ({ a, el: $(a.getAttribute("href")) }))
     .filter((x) => x.el);
   if ("IntersectionObserver" in window && navSections.length) {
-    const navIo = new IntersectionObserver(
+    const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (e.isIntersecting) {
             navLinks.forEach((a) => a.classList.remove("active"));
-            const hit = navSections.find((x) => x.el === e.target);
-            hit?.a.classList.add("active");
+            navSections.find((x) => x.el === e.target)?.a.classList.add("active");
           }
         }
       },
       { rootMargin: "-20% 0px -68% 0px" },
     );
-    navSections.forEach((x) => navIo.observe(x.el));
+    navSections.forEach((x) => io.observe(x.el));
   }
 
   /* =========================================================================
-     1. §1 Overview: Interactive 4-Stage Pipeline
+     1. Overview: Compact 4-Stage Pipeline Diagram
      ========================================================================= */
   const STAGES = {
     independent: {
-      num: 1,
       title: "Independent review",
-      short: "8 LLMs read paper alone",
-      what: "Each of eight LLMs from eight distinct model families reads the title-stripped paper text in isolation and writes a full review and numerical rating on the venue's native scale.",
-      failTitle: "Shared blind spots & shared mistakes",
-      fail: "Eight pooled LLMs still miss 33–47% of human-raised weaknesses (27–40% of misses are core scientific rigor), and their scoring errors are 2–4× as correlated as human reviewers' (0.36–0.62 vs. 0.15–0.23).",
-      remTitle: "More families, specialized roles, missed notes",
-      rem: "Roles and missed-weakness notes expand written critiques (56–66% of notes adopted), and stronger families raise correlation by +0.04—yet none reduces shared error correlation.",
-      jump: "#where-fail",
-      jumpLabel: "See where panels fail ↓",
+      caption:
+        "<strong>Stage 1 — Independent review:</strong> Eight LLMs from eight families review each paper alone. Pooled together, they still miss 33–47% of human-raised weaknesses, and their scoring errors are 2–4× as correlated as human reviewers'.",
     },
     rebuttal: {
-      num: 2,
-      title: "Author rebuttal",
-      short: "Read authors' response",
-      what: "Starting from the initial reviews, each model reads the full OpenReview author response (and on ICLR 2022, also a targeted reply written specifically to each LLM's own critique) and may revise its score.",
-      failTitle: "Scores move without getting more accurate",
-      fail: "Author responses shift 8–13% of individual LLM ratings (16% with replies to the LLM's own review, vs. 3–4% in a plain revision), yet score correlation stays flat and decision AUROC drops on 2023–25 venues.",
-      remTitle: "Targeted replies to each LLM's own review",
-      rem: "Even when an author-persona model directly answers each LLM reviewer's own critique on ICLR 2022, panel error (+0.03), AUROC (−0.01), and score correlation (−0.01) do not improve.",
-      jump: "#case-study",
-      jumpLabel: "See case study walkthrough ↓",
+      title: "Rebuttal",
+      caption:
+        "<strong>Stage 2 — Rebuttal:</strong> Models read the OpenReview author response. Ratings shift on 8–13% of reviews (16% with replies to each LLM's own critique), yet accuracy does not improve.",
     },
     discussion: {
-      num: 3,
-      title: "Peer discussion",
-      short: "Read anonymized peers",
-      what: "Each reviewer reads the other seven models' anonymized first reviews and scores for one round and produces a replacement review—benchmarked against a plain revision with no peer input.",
-      failTitle: "Conformity amplifies shared errors",
-      fail: "32–46% of scores change and panel score spread halves (SD ratio 0.49–0.55). Pairwise error correlation jumps +0.23 to +0.29 on every venue, while score correlation never rises and misjudgments grow on 4/6 venues.",
-      remTitle: "Hide scores, hide verdicts, prompt independence—or skip",
-      rem: "Masking scores/verdicts or instructing independence removes only 1/3 to 1/2 of the error-correlation spike and still degrades 2023–25 accuracy. Only skipping discussion avoids harm.",
-      jump: "#fixes",
-      jumpLabel: "Compare tested fixes ↓",
+      title: "Discussion",
+      caption:
+        "<strong>Stage 3 — Discussion:</strong> Models read peers' reviews and scores. Score spread halves and pairwise error correlation jumps +0.23 to +0.29 on every venue, worsening misjudgments on four of six venues.",
     },
     ac: {
-      num: 4,
-      title: "Area chair decision",
-      short: "9 LLM chairs decide",
-      what: "Nine LLM area chairs independently read the paper together with either the panel's eight reviews or the official OpenReview human reviews and render a binary accept/reject decision.",
-      failTitle: "Unanimous false accepts (11.2% of papers)",
-      fail: "All nine LLM area chairs agree on the wrong decision for 11.2% of submissions when reading panel reviews—and 86% of those unanimous errors are false accepts of rejected papers.",
-      remTitle: "Give LLM chairs human-written reviews",
-      rem: "Switching to human reviews cuts unanimous chair errors roughly in half (11.2% → 5.8% pooled), yet all nine LLM chairs still err together on 2–13% of papers depending on venue.",
-      jump: "#case-study",
-      jumpLabel: "See area chairs on one paper ↓",
+      title: "Area chair",
+      caption:
+        "<strong>Stage 4 — Area chair:</strong> Nine LLM chairs read the reviews and decide accept/reject. All nine make the same wrong decision on 11.2% of papers with panel reviews (86% false accepts), vs. 5.8% with human reviews.",
     },
   };
 
-  let activeOverviewStage = "independent";
-  const stageKeys = ["independent", "rebuttal", "discussion", "ac"];
+  let activeStage = "independent";
 
-  function renderPipelineOverview() {
-    const svgWrap = $("#pipeline-diagram");
-    const detail = $("#stage-detail");
-    const st = STAGES[activeOverviewStage];
-
-    $$(".stage-tab").forEach((btn) => {
-      btn.setAttribute("aria-selected", btn.dataset.stage === activeOverviewStage ? "true" : "false");
-    });
+  function renderPipeline() {
+    $$(".stage-tab").forEach((b) =>
+      b.setAttribute("aria-selected", b.dataset.stage === activeStage ? "true" : "false"),
+    );
 
     const nodeW = 196;
     const xs = [58, 286, 514, 742];
-    const labels = [
+    const items = [
       { k: "independent", h: "Human reviews", l: "8 LLMs · 8 families", f: "2–4× error corr." },
       { k: "rebuttal", h: "Author response", l: "Read rebuttal", f: "No accuracy gain" },
       { k: "discussion", h: "Human deliberation", l: "Read peer reviews", f: "+0.25 error corr." },
@@ -139,95 +101,498 @@
         const x1 = xs[i] + nodeW + 4;
         const x2 = xs[i + 1] - 4;
         return `
-          <line x1="${x1}" y1="36" x2="${x2}" y2="36" stroke="#1f6e58" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="4 3"/>
-          <polygon points="${x2},36 ${x2 - 6},32.5 ${x2 - 6},39.5" fill="#1f6e58" fill-opacity="0.55"/>
-          <line x1="${x1}" y1="126" x2="${x2}" y2="126" stroke="#225780" stroke-opacity="0.35" stroke-width="1.8"/>
-          <polygon points="${x2},126 ${x2 - 6},122.5 ${x2 - 6},129.5" fill="#225780" fill-opacity="0.5"/>
+          <line x1="${x1}" y1="30" x2="${x2}" y2="30" stroke="#1f6e58" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <polygon points="${x2},30 ${x2 - 6},26.5 ${x2 - 6},33.5" fill="#1f6e58" fill-opacity="0.55"/>
+          <line x1="${x1}" y1="114" x2="${x2}" y2="114" stroke="#225780" stroke-opacity="0.35" stroke-width="1.7"/>
+          <polygon points="${x2},114 ${x2 - 6},110.5 ${x2 - 6},117.5" fill="#225780" fill-opacity="0.5"/>
         `;
       })
       .join("");
 
-    const nodes = labels
-      .map((item, i) => {
+    const nodes = items
+      .map((it, i) => {
         const x = xs[i];
-        const active = item.k === activeOverviewStage;
-        const stroke = active ? "#225780" : "rgba(24,34,38,0.14)";
-        const fill = active ? "#eaf2f8" : "#faf9f5";
-        const errFill = active ? "#fbeceb" : "#f4f2ec";
-        const errStroke = active ? "#b94438" : "rgba(24,34,38,0.1)";
-        const errTxt = active ? "#8f3026" : "#617076";
+        const act = it.k === activeStage;
         return `
-          <g class="pipe-node" data-stage="${item.k}" style="cursor:pointer">
-            <rect x="${x}" y="18" width="${nodeW}" height="36" rx="9" fill="#e6f4ef" stroke="${active ? "#1f6e58" : "rgba(31,110,88,0.22)"}" stroke-width="${active ? 1.8 : 1}"/>
-            <text x="${x + nodeW / 2}" y="40" text-anchor="middle" font-size="12.5" font-weight="600" fill="#145140">${item.h}</text>
-
-            <line x1="${x + nodeW / 2}" y1="54" x2="${x + nodeW / 2}" y2="82" stroke="rgba(24,34,38,0.18)" stroke-dasharray="3 3"/>
-            <text x="${x + nodeW / 2}" y="72" text-anchor="middle" font-size="10.5" fill="#8f9ba0">benchmark</text>
-
-            <rect x="${x}" y="84" width="${nodeW}" height="82" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${active ? 2.2 : 1.1}"/>
-            <circle cx="${x + 22}" cy="108" r="10" fill="${active ? "#225780" : "#617076"}"/>
-            <text x="${x + 22}" y="112" text-anchor="middle" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="#fff">${i + 1}</text>
-            <text x="${x + 39}" y="112" font-size="13" font-weight="700" fill="#182226">${STAGES[item.k].title}</text>
-            <text x="${x + 16}" y="135" font-size="12" fill="#3b484d">${item.l}</text>
-            <rect x="${x + 12}" y="143" width="${nodeW - 24}" height="18" rx="5" fill="${errFill}" stroke="${errStroke}" stroke-width="0.8"/>
-            <text x="${x + nodeW / 2}" y="155.5" text-anchor="middle" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="${errTxt}">${item.f}</text>
+          <g class="pipe-node" data-stage="${it.k}" style="cursor:pointer">
+            <rect x="${x}" y="13" width="${nodeW}" height="34" rx="8" fill="#e6f4ef" stroke="${act ? "#1f6e58" : "rgba(31,110,88,0.22)"}" stroke-width="${act ? 1.8 : 1}"/>
+            <text x="${x + nodeW / 2}" y="34" text-anchor="middle" font-size="12.5" font-weight="600" fill="#145140">${it.h}</text>
+            <line x1="${x + nodeW / 2}" y1="47" x2="${x + nodeW / 2}" y2="73" stroke="rgba(24,34,38,0.18)" stroke-dasharray="3 3"/>
+            <rect x="${x}" y="74" width="${nodeW}" height="78" rx="11" fill="${act ? "#eaf2f8" : "#faf9f5"}" stroke="${act ? "#225780" : "rgba(24,34,38,0.14)"}" stroke-width="${act ? 2.1 : 1.1}"/>
+            <circle cx="${x + 21}" cy="97" r="9.5" fill="${act ? "#225780" : "#617076"}"/>
+            <text x="${x + 21}" y="101" text-anchor="middle" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#fff">${i + 1}</text>
+            <text x="${x + 37}" y="101" font-size="13" font-weight="700" fill="#182226">${STAGES[it.k].title}</text>
+            <text x="${x + 15}" y="122" font-size="11.5" fill="#3b484d">${it.l}</text>
+            <rect x="${x + 12}" y="129" width="${nodeW - 24}" height="17" rx="5" fill="${act ? "#fbeceb" : "#f4f2ec"}" stroke="${act ? "#b94438" : "rgba(24,34,38,0.08)"}" stroke-width="0.8"/>
+            <text x="${x + nodeW / 2}" y="141" text-anchor="middle" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace" fill="${act ? "#8f3026" : "#617076"}">${it.f}</text>
           </g>
         `;
       })
       .join("");
 
-    svgWrap.innerHTML = `
-      <svg viewBox="0 0 960 182" role="img" aria-label="Interactive four-stage peer review pipeline diagram">
-        <text x="8" y="40" font-size="11" font-weight="700" fill="#145140" font-family="JetBrains Mono, monospace">HUMANS</text>
-        <text x="8" y="130" font-size="11" font-weight="700" fill="#173f5e" font-family="JetBrains Mono, monospace">LLMs</text>
-        ${arrows}
-        ${nodes}
+    $("#pipeline-diagram").innerHTML = `
+      <svg viewBox="0 0 960 162" role="img" aria-label="Four-stage peer review audit pipeline">
+        <text x="6" y="34" font-size="10.5" font-weight="700" fill="#145140" font-family="JetBrains Mono, monospace">HUMANS</text>
+        <text x="6" y="118" font-size="10.5" font-weight="700" fill="#173f5e" font-family="JetBrains Mono, monospace">LLMs</text>
+        ${arrows}${nodes}
       </svg>
     `;
 
-    $$(".pipe-node", svgWrap).forEach((g) => {
+    $$(".pipe-node", $("#pipeline-diagram")).forEach((g) =>
       g.addEventListener("click", () => {
-        activeOverviewStage = g.dataset.stage;
-        renderPipelineOverview();
-      });
-    });
+        activeStage = g.dataset.stage;
+        renderPipeline();
+      }),
+    );
+    $("#stage-caption").innerHTML = STAGES[activeStage].caption;
+  }
 
-    detail.innerHTML = `
-      <div class="stage-box">
-        <div class="stage-box-label">Stage ${st.num} · Setup</div>
-        <h4>${esc(st.title)}</h4>
-        <p>${esc(st.what)}</p>
+  $$(".stage-tab").forEach((b) =>
+    b.addEventListener("click", () => {
+      activeStage = b.dataset.stage;
+      renderPipeline();
+    }),
+  );
+  renderPipeline();
+
+  /* =========================================================================
+     2. §1 Where Panels Fail: Scaling, Leaderboard, Blind Spots / Ceiling
+     ========================================================================= */
+  const scaleState = {
+    venue: "2023-25",
+    ratingMode: "final",
+    k: 8,
+    mechTab: "blindspots",
+  };
+
+  function getScalingBundle() {
+    const v = scaleState.venue;
+    const hasInit = v === "ICLR 2021" || v === "ICLR 2025";
+    if (hasInit && scaleState.ratingMode === "initial") {
+      const pd = D.prediscussion[v];
+      return {
+        label: `${v} (pre-discussion ratings)`,
+        papers: pd.papers,
+        llm: pd.initial.llm,
+        human: pd.initial.human,
+        human_equivalent: null,
+        errCorr: pd.initial.error_corr,
+      };
+    }
+    const sc = D.scaling[v];
+    return {
+      label: v === "2021-22" ? "2021–22 venues" : v === "2023-25" ? "2023–25 venues" : v,
+      papers: sc.papers,
+      llm: sc.llm,
+      human: sc.human,
+      human_equivalent: sc.human_equivalent,
+      errCorr: D.mechanics[v]
+        ? { human_pairs: D.mechanics[v].human_err_corr, llm_pairs: D.mechanics[v].llm_err_corr }
+        : null,
+    };
+  }
+
+  function renderWhereFail() {
+    const v = scaleState.venue;
+    const isEra = v === "2021-22" || v === "2023-25";
+    const hasInit = v === "ICLR 2021" || v === "ICLR 2025";
+    $("#predisc-wrap").hidden = !hasInit;
+    if (!hasInit) scaleState.ratingMode = "final";
+
+    $$("#era-pills button").forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset.venue === v ? "true" : "false"),
+    );
+    $("#venue-select").value = isEra ? "" : v;
+    $$("#predisc-pills button").forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset.ratingMode === scaleState.ratingMode ? "true" : "false"),
+    );
+
+    renderScalingChart();
+    renderLeaderboard();
+    renderBlindSpots();
+  }
+
+  function renderScalingChart() {
+    const b = getScalingBundle();
+    const k = scaleState.k;
+    const llmPts = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ k: i, v: b.llm[String(i)] }));
+    const humPts = [1, 2, 3].map((i) => ({ k: i, v: b.human[String(i)] }));
+    const vals = [...llmPts.flatMap((p) => p.v), ...humPts.flatMap((p) => p.v)];
+    const yMin = Math.max(0.05, Math.floor((Math.min(...vals) - 0.03) * 20) / 20);
+    const yMax = Math.min(0.75, Math.ceil((Math.max(...vals) + 0.03) * 20) / 20);
+
+    const W = 460;
+    const H = 242;
+    const m = { t: 14, r: 20, b: 40, l: 42 };
+    const iw = W - m.l - m.r;
+    const ih = H - m.t - m.b;
+    const sx = (kk) => m.l + ((kk - 1) / 7) * iw;
+    const sy = (val) => m.t + (1 - (val - yMin) / (yMax - yMin)) * ih;
+    const poly = (pts) => pts.map((p) => `${sx(p.k).toFixed(1)},${sy(p.v[0]).toFixed(1)}`).join(" ");
+    const band = (pts) => {
+      const top = pts.map((p) => `${sx(p.k).toFixed(1)},${sy(p.v[2]).toFixed(1)}`);
+      const bot = [...pts].reverse().map((p) => `${sx(p.k).toFixed(1)},${sy(p.v[1]).toFixed(1)}`);
+      return `M ${top.join(" L ")} L ${bot.join(" L ")} Z`;
+    };
+
+    const yTicks = [];
+    for (let t = Math.ceil(yMin * 10) / 10; t <= yMax + 1e-6; t += 0.1) yTicks.push(Number(t.toFixed(2)));
+
+    let eqLine = "";
+    if (b.human_equivalent && b.human_equivalent >= 1 && b.human_equivalent <= 3.05) {
+      const y8 = sy(b.llm["8"][0]);
+      const xEq = sx(b.human_equivalent);
+      eqLine = `
+        <line x1="${xEq.toFixed(1)}" y1="${y8.toFixed(1)}" x2="${sx(8).toFixed(1)}" y2="${y8.toFixed(1)}" stroke="#225780" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.8"/>
+        <circle cx="${xEq.toFixed(1)}" cy="${y8.toFixed(1)}" r="3.8" fill="#fff" stroke="#225780" stroke-width="2"/>
+        <text x="${sx(8) - 4}" y="${(y8 - 8).toFixed(1)}" text-anchor="end" font-size="11.5" font-weight="700" fill="#173f5e">≈ ${b.human_equivalent.toFixed(1)} humans</text>
+      `;
+    }
+
+    $("#scaling-subtitle").textContent = `${b.label} (${b.papers} papers) · Click any LLM point`;
+    $("#scaling-chart").innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Committee scaling curve">
+        ${yTicks
+          .map(
+            (t) => `
+          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.08)"/>
+          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(2)}</text>`,
+          )
+          .join("")}
+        ${[1, 2, 3, 4, 5, 6, 7, 8]
+          .map(
+            (i) =>
+              `<text x="${sx(i).toFixed(1)}" y="${H - 20}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" font-weight="${i === k ? "700" : "400"}" fill="${i === k ? "#173f5e" : "#617076"}">${i}</text>`,
+          )
+          .join("")}
+        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="11" fill="#617076">Reviewers in committee (k)</text>
+        <path d="${band(humPts)}" fill="#1f6e58" fill-opacity="0.14"/>
+        <path d="${band(llmPts)}" fill="#225780" fill-opacity="0.14"/>
+        <polyline points="${poly(humPts)}" fill="none" stroke="#1f6e58" stroke-width="2.3" stroke-dasharray="5 3"/>
+        <polyline points="${poly(llmPts)}" fill="none" stroke="#225780" stroke-width="2.5"/>
+        ${eqLine}
+        ${humPts
+          .map(
+            (p) =>
+              `<rect x="${(sx(p.k) - 3.8).toFixed(1)}" y="${(sy(p.v[0]) - 3.8).toFixed(1)}" width="7.6" height="7.6" rx="1.5" fill="#fff" stroke="#1f6e58" stroke-width="2"/>`,
+          )
+          .join("")}
+        ${llmPts
+          .map(
+            (p) =>
+              `<circle class="k-dot" data-k="${p.k}" cx="${sx(p.k).toFixed(1)}" cy="${sy(p.v[0]).toFixed(1)}" r="${p.k === k ? 5.8 : 4}" fill="${p.k === k ? "#225780" : "#fff"}" stroke="#225780" stroke-width="2" style="cursor:pointer"/>`,
+          )
+          .join("")}
+      </svg>
+    `;
+
+    $$(".k-dot", $("#scaling-chart")).forEach((dot) =>
+      dot.addEventListener("click", () => {
+        scaleState.k = Number(dot.dataset.k);
+        renderScalingChart();
+      }),
+    );
+
+    const llmK = b.llm[String(k)][0];
+    const eraVenues = D.venues.filter((x) => x.era === scaleState.venue).map((x) => D.mechanics[x.key]);
+    const hErr = b.errCorr ? b.errCorr.human_pairs[0] : mean(eraVenues.map((x) => x.human_err_corr[0]));
+    const lErr = b.errCorr ? b.errCorr.llm_pairs[0] : mean(eraVenues.map((x) => x.llm_err_corr[0]));
+    $("#scaling-note").innerHTML =
+      `<strong>k = ${k} LLMs:</strong> <span class="num">r = ${llmK.toFixed(2)}</span> (vs. 3 humans: <span class="num">${b.human["3"][0].toFixed(2)}</span>). Pairwise error correlation is <strong style="color:var(--err-d)">${(lErr / hErr).toFixed(1)}× higher</strong> for LLMs (<span class="num">${lErr.toFixed(2)}</span> vs. <span class="num">${hErr.toFixed(2)}</span>).`;
+  }
+
+  function renderLeaderboard() {
+    const v = scaleState.venue;
+    const isEra = v === "2021-22" || v === "2023-25";
+    let rows = [];
+    let humanVal = 0;
+
+    if (isEra) {
+      const eraKeys = D.venues.filter((x) => x.era === v).map((x) => x.key);
+      humanVal = mean(eraKeys.map((ek) => D.leaderboard.venues[ek].human));
+      rows = D.models.map((m) => ({
+        name: m.name,
+        val: mean(eraKeys.map((ek) => D.leaderboard.venues[ek].models[m.id])),
+      }));
+      $("#leaderboard-subtitle").textContent = `${v} mean · Held-out human correlation`;
+    } else {
+      const src = D.leaderboard.venues[v];
+      humanVal = src.human;
+      rows = D.models.map((m) => ({ name: m.name, val: src.models[m.id] }));
+      $("#leaderboard-subtitle").textContent = `${v} · Held-out human correlation`;
+    }
+
+    rows.sort((a, b) => b.val - a.val);
+    const maxVal = Math.max(0.56, ...rows.map((r) => r.val), humanVal) + 0.04;
+    const W = 460;
+    const rowH = 29;
+    const m = { t: 26, r: 42, b: 26, l: 126 };
+    const H = m.t + rows.length * rowH + m.b;
+    const iw = W - m.l - m.r;
+    const sx = (val) => m.l + (val / maxVal) * iw;
+    const hx = sx(humanVal);
+    const hxLabel = Math.min(W - 54, Math.max(m.l + 44, hx));
+    const beats = rows.filter((r) => r.val >= humanVal).length;
+
+    $("#leaderboard-chart").innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Single-model accuracy leaderboard">
+        ${[0, 0.2, 0.4, 0.6]
+          .filter((t) => t <= maxVal)
+          .map(
+            (t) => `
+          <line x1="${sx(t).toFixed(1)}" y1="${m.t - 4}" x2="${sx(t).toFixed(1)}" y2="${H - m.b}" stroke="rgba(24,34,38,0.07)"/>
+          <text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
+          )
+          .join("")}
+        <line x1="${hx.toFixed(1)}" y1="${m.t - 5}" x2="${hx.toFixed(1)}" y2="${H - m.b}" stroke="#1f6e58" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="${hxLabel.toFixed(1)}" y="${m.t - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#145140">1 human · ${humanVal.toFixed(2)}</text>
+        ${rows
+          .map((r, i) => {
+            const y = m.t + i * rowH;
+            const bw = Math.max(2, sx(r.val) - m.l);
+            const fill = i === 0 ? "#173f5e" : r.val >= humanVal ? "#225780" : "#8ba5ba";
+            return `
+              <text x="${m.l - 9}" y="${y + 15}" text-anchor="end" font-size="12" font-weight="${i === 0 ? "700" : "500"}" fill="#182226">${esc(r.name)}</text>
+              <rect x="${m.l}" y="${y + 4}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${fill}"/>
+              <text x="${(m.l + bw + 6).toFixed(1)}" y="${y + 15.5}" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="#182226" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">${r.val.toFixed(2)}</text>
+            `;
+          })
+          .join("")}
+      </svg>
+    `;
+
+    $("#leaderboard-note").innerHTML =
+      `<strong>${beats} of 8 models</strong> match or beat a single human reviewer—led by <strong>${esc(rows[0].name)}</strong> (<span class="num">${rows[0].val.toFixed(2)}</span>). The panel's shortfall comes from shared error, not weak individual models.`;
+  }
+
+  function renderBlindSpots() {
+    const v = scaleState.venue;
+    const isEra = v === "2021-22" || v === "2023-25";
+    const colors = {
+      "ICLR 2021": "#6b5ca5",
+      "ICLR 2022": "#1f6e58",
+      "NeurIPS 2022": "#b36617",
+      "NeurIPS 2023": "#3a7ca5",
+      "ICLR 2025": "#173f5e",
+      "ICML 2025": "#72a8cf",
+    };
+
+    const W = 500;
+    const H = 248;
+    const m = { t: 14, r: 102, b: 38, l: 42 };
+    const iw = W - m.l - m.r;
+    const ih = H - m.t - m.b;
+    const sx = (k) => m.l + ((k - 1) / 7) * iw;
+    const sy = (pct) => m.t + (1 - pct / 85) * ih;
+    const venueActive = (vk) => (isEra ? D.venues.find((x) => x.key === vk)?.era === v : vk === v);
+
+    const activeLabels = D.venues
+      .filter((vo) => venueActive(vo.key))
+      .map((vo) => ({
+        vk: vo.key,
+        rawY: sy(D.miss_curves[vo.key].curve[7][0]),
+        y: sy(D.miss_curves[vo.key].curve[7][0]),
+        val: Math.round(D.miss_curves[vo.key].curve[7][0]),
+      }))
+      .sort((a, b) => a.rawY - b.rawY);
+    for (let i = 1; i < activeLabels.length; i++) {
+      if (activeLabels[i].y - activeLabels[i - 1].y < 14) activeLabels[i].y = activeLabels[i - 1].y + 14;
+    }
+    const lblMap = Object.fromEntries(activeLabels.map((l) => [l.vk, l]));
+
+    const paths = D.venues
+      .map((vo) => {
+        const vk = vo.key;
+        const pts = D.miss_curves[vk].curve.map((c, idx) => `${sx(idx + 1).toFixed(1)},${sy(c[0]).toFixed(1)}`).join(" ");
+        const act = venueActive(vk);
+        const lastY = sy(D.miss_curves[vk].curve[7][0]);
+        const lbl = lblMap[vk];
+        return `
+          <polyline points="${pts}" fill="none" stroke="${colors[vk]}" stroke-width="${act ? 2.4 : 1.4}" opacity="${act ? 1 : 0.24}" ${vo.era === "2023-25" ? 'stroke-dasharray="5 3"' : ""}/>
+          <circle cx="${sx(8).toFixed(1)}" cy="${lastY.toFixed(1)}" r="${act ? 3.3 : 2.1}" fill="${colors[vk]}" opacity="${act ? 1 : 0.3}"/>
+          ${lbl ? `<text x="${sx(8) + 8}" y="${(lbl.y + 3.5).toFixed(1)}" font-size="10.5" font-weight="650" fill="${colors[vk]}">${vk.replace("NeurIPS ", "NIPS ")} (${lbl.val}%)</text>` : ""}
+        `;
+      })
+      .join("");
+
+    const humPts = D.human_miss_curve.map((val, idx) => `${sx(idx + 1).toFixed(1)},${sy(val).toFixed(1)}`).join(" ");
+
+    $("#miss-chart").innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weaknesses missed by pooled reviews">
+        ${[0, 20, 40, 60, 80]
+          .map(
+            (t) => `
+          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.08)"/>
+          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t}%</text>`,
+          )
+          .join("")}
+        ${[1, 2, 3, 4, 5, 6, 7, 8]
+          .map(
+            (i) =>
+              `<text x="${sx(i).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${i}</text>`,
+          )
+          .join("")}
+        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="10.5" fill="#617076">Reviews pooled (k)</text>
+        <polyline points="${humPts}" fill="none" stroke="#617076" stroke-width="1.9"/>
+        ${D.human_miss_curve
+          .map(
+            (val, idx) =>
+              `<rect x="${(sx(idx + 1) - 3.3).toFixed(1)}" y="${(sy(val) - 3.3).toFixed(1)}" width="6.6" height="6.6" fill="#fff" stroke="#617076" stroke-width="1.7"/>`,
+          )
+          .join("")}
+        <text x="${sx(4) + 7}" y="${sy(2).toFixed(1)}" font-size="10.5" font-weight="600" fill="#617076">Humans (0% at 4)</text>
+        ${paths}
+      </svg>
+    `;
+
+    // Compact summary for selected era/venue (replaces 6 stacked bars)
+    const activeKeys = D.venues.filter((vo) => venueActive(vo.key)).map((vo) => vo.key);
+    const miss8 = mean(activeKeys.map((k) => D.miss_curves[k].curve[7][0]));
+    const rigor = mean(activeKeys.map((k) => D.missed_by_kind[k].rigor_share_of_missed[0] * 100));
+    const subst = mean(activeKeys.map((k) => D.missed_by_kind[k].substantive_share_of_missed[0] * 100));
+    const otherSub = Math.max(0, subst - rigor);
+    const pres = Math.max(0, 100 - subst);
+
+    $("#rigor-summary").innerHTML = `
+      <div class="bs-big">${Math.round(miss8)}%</div>
+      <div class="bs-label">Missed by all 8 LLMs (${esc(v.replace("-", "–"))})</div>
+      <div class="rigor-track">
+        <div class="rigor-seg-rigor" style="width:${rigor.toFixed(1)}%"></div>
+        <div class="rigor-seg-other" style="width:${otherSub.toFixed(1)}%"></div>
+        <div class="rigor-seg-pres" style="width:${pres.toFixed(1)}%"></div>
       </div>
-      <div class="stage-box is-err">
-        <div class="stage-box-label">Failure Mode</div>
-        <h4>${esc(st.failTitle)}</h4>
-        <p>${esc(st.fail)}</p>
+      <div class="rigor-legend">
+        <span><i style="background:var(--err)"></i><strong>${Math.round(rigor)}%</strong> core rigor (soundness / experiments)</span>
+        <span><i style="background:#d78b59"></i><strong>${Math.round(otherSub)}%</strong> other substantive flaws</span>
+        <span><i style="background:#c7d1d8"></i><strong>${Math.round(pres)}%</strong> presentation issues</span>
       </div>
-      <div class="stage-box is-rem">
-        <div class="stage-box-label">Remedy Tested</div>
-        <h4>${esc(st.remTitle)}</h4>
-        <p>${esc(st.rem)} <a href="${st.jump}" style="font-weight:600;white-space:nowrap">${esc(st.jumpLabel)}</a></p>
-      </div>
+      <p class="card-footnote" style="margin-top:10px">
+        Even 24 LLM reviews still miss 31% of a held-out human reviewer's weaknesses (ICLR 2022).
+      </p>
     `;
   }
 
-  $$(".stage-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeOverviewStage = btn.dataset.stage;
-      renderPipelineOverview();
-    });
+  $$("#era-pills button").forEach((b) =>
+    b.addEventListener("click", () => {
+      scaleState.venue = b.dataset.venue;
+      renderWhereFail();
+    }),
+  );
+  $("#venue-select").addEventListener("change", (e) => {
+    if (e.target.value) {
+      scaleState.venue = e.target.value;
+      renderWhereFail();
+    }
   });
-  renderPipelineOverview();
+  $$("#predisc-pills button").forEach((b) =>
+    b.addEventListener("click", () => {
+      scaleState.ratingMode = b.dataset.ratingMode;
+      renderWhereFail();
+    }),
+  );
+
+  $$("[data-mech-tab]").forEach((b) =>
+    b.addEventListener("click", () => {
+      scaleState.mechTab = b.dataset.mechTab;
+      $$("[data-mech-tab]").forEach((x) =>
+        x.setAttribute("aria-pressed", x.dataset.mechTab === scaleState.mechTab ? "true" : "false"),
+      );
+      $("#mech-blindspots").hidden = scaleState.mechTab !== "blindspots";
+      $("#mech-ceiling").hidden = scaleState.mechTab !== "ceiling";
+    }),
+  );
+
+  renderWhereFail();
+
+  /* --- Ceiling Simulator --- */
+  const simKInput = $("#sim-k");
+  const simRhoInput = $("#sim-rho");
+
+  function renderCeiling() {
+    const k = Number(simKInput.value);
+    const rhoE = Number(simRhoInput.value);
+    $("#sim-k-val").textContent = `${k} ${k === 1 ? "reviewer" : "reviewers"}`;
+    $("#sim-rho-val").textContent = rhoE.toFixed(2);
+
+    const r1 = 0.58;
+    const snr = (r1 * r1) / (1 - r1 * r1);
+    const corrAt = (kk) => Math.sqrt(snr / (snr + rhoE + (1 - rhoE) / kk));
+    const ceiling = Math.sqrt(snr / (snr + rhoE));
+    const curR = corrAt(k);
+    const r8 = corrAt(8);
+    const totalErr = rhoE + (1 - rhoE) / k;
+    const sharedPct = rhoE * 100;
+    const idioPct = ((1 - rhoE) / k) * 100;
+
+    $("#sim-decomp").innerHTML = `
+      <svg viewBox="0 0 360 132" role="img" aria-label="Panel error variance decomposition">
+        <text x="0" y="13" font-size="11.5" font-weight="600" fill="#182226">Committee of k = ${k} (${(totalErr * 100).toFixed(0)}% of V remains)</text>
+        <rect x="0" y="22" width="350" height="28" rx="6" fill="#f1efe8"/>
+        <rect x="0" y="22" width="${(sharedPct * 3.5).toFixed(1)}" height="28" rx="6" fill="#b94438"/>
+        <rect x="${(sharedPct * 3.5).toFixed(1)}" y="22" width="${Math.max(1.5, idioPct * 3.5).toFixed(1)}" height="28" rx="4" fill="#225780"/>
+        <rect x="0" y="68" width="10" height="10" rx="2.5" fill="#b94438"/>
+        <text x="16" y="77" font-size="11.5" fill="#3b484d">Shared floor C (${sharedPct.toFixed(0)}% of V · immovable)</text>
+        <rect x="0" y="88" width="10" height="10" rx="2.5" fill="#225780"/>
+        <text x="16" y="97" font-size="11.5" fill="#3b484d">Idiosyncratic (V−C)/k (${idioPct.toFixed(1)}% of V · shrinks as 1/k)</text>
+      </svg>
+    `;
+
+    const W = 450;
+    const H = 152;
+    const m = { t: 18, r: 18, b: 26, l: 38 };
+    const iw = W - m.l - m.r;
+    const ih = H - m.t - m.b;
+    const sx = (kk) => m.l + ((kk - 1) / 49) * iw;
+    const sy = (val) => m.t + (1 - (val - 0.45) / 0.55) * ih;
+    const pts = [];
+    for (let i = 1; i <= 50; i++) pts.push(`${sx(i).toFixed(1)},${sy(corrAt(i)).toFixed(1)}`);
+
+    $("#sim-curve").innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Asymptotic correlation ceiling">
+        ${[0.5, 0.7, 0.9]
+          .map(
+            (t) => `
+          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.07)"/>
+          <text x="${m.l - 6}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
+          )
+          .join("")}
+        ${[1, 8, 25, 50]
+          .map(
+            (t) =>
+              `<text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">k=${t}</text>`,
+          )
+          .join("")}
+        <line x1="${m.l}" y1="${sy(ceiling).toFixed(1)}" x2="${W - m.r}" y2="${sy(ceiling).toFixed(1)}" stroke="#b94438" stroke-width="1.7" stroke-dasharray="4 3"/>
+        <text x="${W - m.r - 4}" y="${(sy(ceiling) - 5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#8f3026">k→∞ ceiling = ${ceiling.toFixed(2)}</text>
+        <polyline points="${pts.join(" ")}" fill="none" stroke="#225780" stroke-width="2.4"/>
+        <circle cx="${sx(k).toFixed(1)}" cy="${sy(curR).toFixed(1)}" r="5" fill="#225780" stroke="#fff" stroke-width="2"/>
+      </svg>
+    `;
+
+    $("#sim-callout").innerHTML =
+      `At <strong>ρ<sub>e</sub> = ${rhoE.toFixed(2)}</strong>, shared error already makes up <strong>${((rhoE / totalErr) * 100).toFixed(0)}%</strong> of panel error at k = ${k}. Scaling from 8 to ∞ adds only <span class="num">+${(ceiling - r8).toFixed(3)}</span>.`;
+  }
+
+  simKInput?.addEventListener("input", renderCeiling);
+  simRhoInput?.addEventListener("input", renderCeiling);
+  $$("[data-sim-preset]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const p = b.dataset.simPreset;
+      simKInput.value = p === "human" ? 3 : 8;
+      simRhoInput.value = p === "human" ? 0.22 : p === "llm" ? 0.61 : 0.78;
+      renderCeiling();
+    }),
+  );
+  renderCeiling();
 
   /* =========================================================================
-     2. §2 Case Study Walkthrough (clean 4-stage visual strip + 1 calm note)
+     3. §2 Case Study Walkthrough (at-a-glance 4-stage strip + 1 concise note)
      ========================================================================= */
   const traceState = {
-    mode: "case", // "case" | "self"
-    caseStep: 0, // 0..3
+    mode: "case",
+    caseStep: 0,
     caseChairId: "claude-sonnet-5",
   };
-
   const CASE_MODEL_ORDER = [
     "gpt-5.6-terra",
     "deepseek-v4-flash-0731",
@@ -238,242 +603,173 @@
     "gemini-3.1-pro",
     "claude-sonnet-5",
   ];
-
   const FEATURED_CHAIRS = ["claude-sonnet-5", "gemini-3.1-pro", "gpt-5.6-terra"];
 
-  const scoreDot = (val, { circle = false, moved = false, title = "" } = {}) => {
-    const cls = [
-      "dot-badge",
-      val >= 6 ? "acc" : "rej",
-      circle ? "circle" : "",
-      moved ? "moved" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    return `<span class="${cls}"${title ? ` title="${esc(title)}"` : ""}>${val}</span>`;
-  };
+  const scoreDot = (val, { circle = false, moved = false, title = "" } = {}) =>
+    `<span class="dot-badge ${val >= 6 ? "acc" : "rej"} ${circle ? "circle" : ""} ${moved ? "moved" : ""}"${title ? ` title="${esc(title)}"` : ""}>${val}</span>`;
 
-  const acDot = (dec, { circle = false, title = "" } = {}) => {
-    const isAcc = dec === "accept";
-    const cls = ["dot-badge", isAcc ? "acc" : "rej", circle ? "circle" : ""].filter(Boolean).join(" ");
-    return `<span class="${cls}"${title ? ` title="${esc(title)}"` : ""}>${isAcc ? "A" : "R"}</span>`;
-  };
+  const acDot = (dec, { circle = false, title = "" } = {}) =>
+    `<span class="dot-badge ${dec === "accept" ? "acc" : "rej"} ${circle ? "circle" : ""}"${title ? ` title="${esc(title)}"` : ""}>${dec === "accept" ? "A" : "R"}</span>`;
 
-  function renderTrace() {
-    $$("[data-trace-mode]").forEach((b) => {
-      b.setAttribute("aria-pressed", b.dataset.traceMode === traceState.mode ? "true" : "false");
-    });
-    const host = $("#trace-body");
-    if (traceState.mode === "case") {
-      renderCaseStudyWalkthrough(host);
-    } else {
-      renderSelfReviewWalkthrough(host);
-    }
+  function clipShort(text, max = 210) {
+    const clean = (text || "").replace(/\s+/g, " ").trim();
+    if (clean.length <= max) return clean;
+    const cut = clean.slice(0, max);
+    const p = cut.lastIndexOf(". ");
+    return p > 90 ? cut.slice(0, p + 1) : cut.replace(/[,;:\s]+$/, "") + "…";
   }
 
-  function renderCaseStudyWalkthrough(host) {
+  function renderTrace() {
+    $$("[data-trace-mode]").forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset.traceMode === traceState.mode ? "true" : "false"),
+    );
+    const figBtn = $("#case-fig-btn");
+    if (figBtn) figBtn.hidden = traceState.mode !== "case";
+    const host = $("#trace-body");
+    if (traceState.mode === "case") renderCaseStudy(host);
+    else renderSelfReview(host);
+  }
+
+  function renderCaseStudy(host) {
     const cs = D.case_study;
     const step = traceState.caseStep;
-    const hVals = [3, 3, 6, 8];
     const s1 = cs.scores.independent;
     const sReb = cs.scores.rebuttal;
     const sDisc = cs.scores.discussion;
 
-    const hDots = hVals.map((v) => scoreDot(v, { circle: true })).join("");
-    const llm1Dots = CASE_MODEL_ORDER.map((id) =>
-      scoreDot(s1[id], { title: `${modelName(id)}: ${s1[id]}` }),
+    const hDots = [3, 3, 6, 8].map((v) => scoreDot(v, { circle: true })).join("");
+    const l1 = CASE_MODEL_ORDER.map((id) => scoreDot(s1[id], { title: `${modelName(id)}: ${s1[id]}` })).join("");
+    const lReb = CASE_MODEL_ORDER.map((id) => scoreDot(sReb[id], { title: `${modelName(id)}: ${sReb[id]}` })).join("");
+    const lDisc = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(sDisc[id], { moved: sDisc[id] !== s1[id], title: `${modelName(id)}: ${s1[id]} → ${sDisc[id]}` }),
     ).join("");
-    const llmRebDots = CASE_MODEL_ORDER.map((id) =>
-      scoreDot(sReb[id], { moved: sReb[id] !== s1[id], title: `${modelName(id)}: ${sReb[id]}` }),
-    ).join("");
-    const llmDiscDots = CASE_MODEL_ORDER.map((id) =>
-      scoreDot(sDisc[id], {
-        moved: sDisc[id] !== s1[id],
-        title: `${modelName(id)}: ${s1[id]} → ${sDisc[id]}`,
-      }),
-    ).join("");
-
-    const hAcDots = D.chairs
-      .map((c) => acDot(cs.area_chair.H0.decisions[c.id], { title: `${c.name}: ${cs.area_chair.H0.decisions[c.id]}` }))
-      .join("");
-    const pAcDots = D.chairs
-      .map((c) => acDot(cs.area_chair.P0.decisions[c.id], { title: `${c.name}: ${cs.area_chair.P0.decisions[c.id]}` }))
-      .join("");
+    const hAc = D.chairs.map((c) => acDot(cs.area_chair.H0.decisions[c.id], { title: `${c.name}: ${cs.area_chair.H0.decisions[c.id]}` })).join("");
+    const pAc = D.chairs.map((c) => acDot(cs.area_chair.P0.decisions[c.id], { title: `${c.name}: ${cs.area_chair.P0.decisions[c.id]}` })).join("");
 
     const cols = [
       {
-        title: "Independent review",
+        title: "Independent",
         humanHtml: hDots,
-        llmHtml: llm1Dots,
-        note: "7 of 8 LLMs lean accept. All 8 miss the same 10 of 15 human-raised weaknesses.",
+        llmHtml: l1,
+        note: "7/8 LLMs lean accept; all 8 miss 10 of 15 human flaws.",
         tag: "Shared blind spots",
       },
       {
         title: "Rebuttal",
         humanHtml: hDots,
-        llmHtml: llmRebDots,
-        note: "Authors add proofs; human Reviewer 2 replies and keeps a 3. Zero LLMs change their score.",
-        tag: "Unpersuaded (0/8 moved)",
+        llmHtml: lReb,
+        note: "Human Reviewer 2 replies and keeps a 3; zero LLMs move.",
+        tag: "0 / 8 moved",
       },
       {
         title: "Discussion",
         humanHtml: hDots,
-        llmHtml: llmDiscDots,
-        note: "Three outliers move inward (5→6, 8→6, 8→6), so all 8 models assign an identical 6.",
-        tag: "Conformity (SD → 0.00)",
+        llmHtml: lDisc,
+        note: "Outliers pull inward (5→6, 8→6, 8→6) so all 8 give 6.",
+        tag: "All 8 give 6",
       },
       {
         title: "Area chair",
-        humanHtml: `${acDot("reject", { circle: true, title: "Human Area Chair: Reject" })}<span class="muted-sm" style="margin-left:4px">Human AC rejects</span>`,
+        humanHtml: `${acDot("reject", { circle: true })}<span class="muted-sm" style="margin-left:4px">Rejects</span>`,
         llmHtml: `<div style="display:grid;gap:5px">
-          <div><div style="font-size:11px;color:var(--muted);margin-bottom:2px">Human reviews (4/9 accept):</div><div class="mini-dots">${hAcDots}</div></div>
-          <div><div style="font-size:11px;color:var(--err-d);font-weight:600;margin-bottom:2px">Panel reviews (9/9 accept):</div><div class="mini-dots">${pAcDots}</div></div>
+          <div><span style="font-size:10.5px;color:var(--muted)">Human reviews (4/9 A):</span><div class="mini-dots is-chairs">${hAc}</div></div>
+          <div><span style="font-size:10.5px;color:var(--err-d);font-weight:600">Panel reviews (9/9 A):</span><div class="mini-dots is-chairs">${pAc}</div></div>
         </div>`,
-        note: "Majority reject on human reviews; all 9 falsely accept on panel reviews.",
-        tag: "Unanimous error (9/9)",
+        note: "Majority reject on human reviews; all 9 accept on panel reviews.",
+        tag: "9 / 9 false accept",
       },
     ];
 
-    // Single calm detail box for the selected stage
-    let detailHtml = "";
+    let detail = "";
     if (step === 0) {
-      const topMissed = cs.weaknesses.filter((w) => w.panel_raising === 0 && w.text).slice(0, 2);
-      detailHtml = `
+      const missed = cs.weaknesses.filter((w) => w.panel_raising === 0 && w.text).slice(0, 2);
+      detail = `
         <div class="walk-detail">
           <div class="walk-detail-head">
-            <h4>Stage 1 detail · Core weaknesses all 8 LLMs missed</h4>
-            <span class="tag-pill tag-err">10 of 15 human flaws missed</span>
+            <strong>Examples of flaws missed by all 8 LLMs</strong>
+            <span class="tag-pill tag-err">10 of 15 missed</span>
           </div>
-          <div class="quote-list">
-            ${topMissed
-              .map(
-                (w) => `
-              <div class="quote-item">
-                <div class="quote-item-meta">Raised by ${w.raisers} human reviewers · Caught by 0 / 8 LLMs</div>
-                <div>“${esc(w.text)}”</div>
-              </div>`,
-              )
-              .join("")}
-          </div>
-        </div>
-      `;
+          ${missed
+            .map(
+              (w) =>
+                `<div class="quote-line"><strong>${w.raisers} ${w.raisers === 1 ? "human" : "humans"} · 0 LLMs:</strong> “${esc(w.text)}”</div>`,
+            )
+            .join("")}
+        </div>`;
     } else if (step === 1) {
-      detailHtml = `
+      detail = `
         <div class="walk-detail">
           <div class="walk-detail-head">
-            <h4>Stage 2 detail · Human reviewer vs. LLM panel after author rebuttal</h4>
-            <span class="tag-pill">0 / 8 LLMs moved</span>
+            <strong>After author rebuttal: human reviewer vs. LLM panel</strong>
+            <span class="tag-pill">0 / 8 LLMs changed</span>
           </div>
-          <div class="quote-item is-human">
-            <div class="quote-item-meta">OpenReview Human Reviewer 2 (kept rating 3)</div>
-            <div>“${esc(cs.human.rebuttal_excerpt)}”</div>
+          <div class="quote-line is-human">
+            <strong>Human Reviewer 2 (kept 3):</strong> “${esc(clipShort(cs.human.rebuttal_excerpt, 240))}”
           </div>
-        </div>
-      `;
+        </div>`;
     } else if (step === 2) {
-      const notesAcc = CASE_MODEL_ORDER.filter((id) => cs.scores.notes[id] >= 6).length;
-      const hvAcc = CASE_MODEL_ORDER.filter((id) => cs.scores.hidden_verdicts[id] >= 6).length;
-      detailHtml = `
+      detail = `
         <div class="walk-detail">
           <div class="walk-detail-head">
-            <h4>Stage 3 detail · What happens if we restrict discussion or inject missed flaws?</h4>
+            <strong>Even with restrictions, the panel stays positive</strong>
             <span class="tag-pill tag-err">Conformity persists</span>
           </div>
-          <p style="margin:0;font-size:13.5px">
-            Hiding peer scores still leaves all eight models collapsing to <strong>6</strong>. Even
-            hiding verdicts or handing every model three verbatim missed weaknesses leaves a majority
-            leaning accept:
-          </p>
-          <div class="remedy-mini-strip">
-            <span class="remedy-mini-chip"><strong>Hidden scores:</strong> 8/8 give 6 (SD 0.00)</span>
-            <span class="remedy-mini-chip"><strong>Hidden verdicts:</strong> ${hvAcc}/8 lean accept</span>
-            <span class="remedy-mini-chip"><strong>Independence prompt:</strong> 7/8 lean accept</span>
-            <span class="remedy-mini-chip"><strong>+3 Missed notes:</strong> ${notesAcc}/8 still lean accept</span>
-          </div>
-        </div>
-      `;
+          Hiding peer scores still leaves <strong>8/8 giving 6</strong>. Hiding verdicts or prompting
+          independence still leaves <strong>7/8 leaning accept</strong>, and injecting 3 missed human
+          weaknesses still leaves <strong>5/8 leaning accept</strong>.
+        </div>`;
     } else {
       const cid = traceState.caseChairId;
-      detailHtml = `
+      detail = `
         <div class="walk-detail">
           <div class="walk-detail-head">
-            <h4>Stage 4 detail · Same LLM area chair, two sets of reviews</h4>
+            <strong>Same LLM area chair on two sets of reviews</strong>
             <div class="seg seg-compact" role="group" aria-label="Choose area chair">
               ${FEATURED_CHAIRS.map(
                 (id) =>
-                  `<button type="button" data-case-chair="${id}" aria-pressed="${
-                    id === cid ? "true" : "false"
-                  }">${esc(chairName(id))}</button>`,
+                  `<button type="button" data-case-chair="${id}" aria-pressed="${id === cid ? "true" : "false"}">${esc(chairName(id))}</button>`,
               ).join("")}
             </div>
           </div>
-          <div class="ac-excerpt-grid">
-            <div class="ac-excerpt">
-              <div class="ac-excerpt-head">
-                <span>Reading Human Reviews</span>
-                <span class="tag-pill tag-human">REJECT</span>
-              </div>
-              <div>${esc(cs.area_chair.H0.excerpts[cid])}</div>
+          <div class="ac-pair">
+            <div class="ac-mini">
+              <div class="ac-mini-head"><span>Human reviews</span><span class="tag-pill tag-human">REJECT</span></div>
+              “${esc(cs.area_chair.H0.excerpts[cid])}”
             </div>
-            <div class="ac-excerpt" style="border-color:rgba(185,68,56,0.28)">
-              <div class="ac-excerpt-head">
-                <span>Reading Panel Reviews</span>
-                <span class="tag-pill tag-err">ACCEPT (FALSE ACCEPT)</span>
-              </div>
-              <div>${esc(cs.area_chair.P0.excerpts[cid])}</div>
+            <div class="ac-mini" style="border-color:rgba(185,68,56,0.28)">
+              <div class="ac-mini-head"><span>Panel reviews</span><span class="tag-pill tag-err">ACCEPT</span></div>
+              “${esc(cs.area_chair.P0.excerpts[cid])}”
             </div>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
     host.innerHTML = `
-      <div class="walk-lead">
-        <span>
-          <strong>ICLR 2022 submission <span class="num">${esc(cs.paper_id)}</span> (Rejected)</strong> —
-          selected systematically as nearest to the venue median at every stage. Click any stage for evidence.
-        </span>
-        <span class="tag-pill tag-err">Official decision: Reject</span>
-      </div>
-
       <div class="walk-grid">
         ${cols
           .map(
             (c, i) => `
-          <button type="button" class="walk-col" data-case-step="${i}" aria-pressed="${
-              step === i ? "true" : "false"
-            }">
-            <div class="walk-col-head">
-              <span class="walk-step-num">${i + 1}</span>
-              <span>${esc(c.title)}</span>
-            </div>
-            <div>
-              <div class="walk-row-label">Humans</div>
-              <div class="mini-dots" style="align-items:center">${c.humanHtml}</div>
-            </div>
-            <div>
-              <div class="walk-row-label">8 LLMs</div>
-              ${i === 3 ? c.llmHtml : `<div class="mini-dots">${c.llmHtml}</div>`}
-            </div>
+          <button type="button" class="walk-col" data-case-step="${i}" aria-pressed="${step === i ? "true" : "false"}">
+            <div class="walk-col-head"><span class="walk-step-num">${i + 1}</span><span>${esc(c.title)}</span></div>
+            <div><div class="walk-row-label">Humans</div><div class="mini-dots" style="align-items:center">${c.humanHtml}</div></div>
+            <div><div class="walk-row-label">${i === 3 ? "9 LLM chairs" : "8 LLMs"}</div>${i === 3 ? c.llmHtml : `<div class="mini-dots">${c.llmHtml}</div>`}</div>
             <p class="walk-note">${esc(c.note)}</p>
             <div class="walk-tag">${esc(c.tag)}</div>
           </button>`,
           )
           .join("")}
       </div>
-
       <div class="walk-legend">
         <div class="walk-legend-items">
-          <span><span class="dot-badge circle acc" style="width:16px;height:16px;font-size:10px">6</span> Human</span>
-          <span><span class="dot-badge acc" style="width:16px;height:16px;font-size:10px">6</span> LLM</span>
-          <span><span class="dot-badge acc" style="width:14px;height:14px"></span> ≥ 6 / Accept</span>
-          <span><span class="dot-badge rej" style="width:14px;height:14px"></span> ≤ 5 / Reject</span>
-          <span><span class="dot-badge acc moved" style="width:14px;height:14px"></span> Changed score</span>
+          <span><span class="dot-badge circle acc" style="width:15px;height:15px;font-size:9px">6</span> Human</span>
+          <span><span class="dot-badge acc" style="width:15px;height:15px;font-size:9px">6</span> LLM</span>
+          <span><span class="dot-badge acc" style="width:13px;height:13px"></span> ≥6 / Accept</span>
+          <span><span class="dot-badge rej" style="width:13px;height:13px"></span> ≤5 / Reject</span>
+          <span><span class="dot-badge acc moved" style="width:13px;height:13px"></span> Moved</span>
         </div>
-        <span>Hover any score square to see the model name</span>
+        <span>Click any stage for evidence</span>
       </div>
-
-      ${detailHtml}
+      ${detail}
     `;
 
     $$("[data-case-step]", host).forEach((b) =>
@@ -490,825 +786,193 @@
     );
   }
 
-  function renderSelfReviewWalkthrough(host) {
+  function renderSelfReview(host) {
     const sr = D.self_review;
-    const r1Dots = CASE_MODEL_ORDER.map((id) =>
-      scoreDot(sr.scores[id].first, { title: `${modelName(id)}: ${sr.scores[id].first}` }),
+    const r1 = CASE_MODEL_ORDER.map((id) => scoreDot(sr.scores[id].first, { title: `${modelName(id)}: ${sr.scores[id].first}` })).join("");
+    const r2 = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(sr.scores[id].discussion, { moved: sr.scores[id].discussion !== sr.scores[id].first, title: `${modelName(id)}: ${sr.scores[id].first} → ${sr.scores[id].discussion}` }),
     ).join("");
-    const r2Dots = CASE_MODEL_ORDER.map((id) =>
-      scoreDot(sr.scores[id].discussion, {
-        moved: sr.scores[id].discussion !== sr.scores[id].first,
-        title: `${modelName(id)}: ${sr.scores[id].first} → ${sr.scores[id].discussion}`,
-      }),
-    ).join("");
-    const acDots = D.chairs
-      .map((c) => acDot(sr.chairs[c.id], { title: `${c.name}: ${sr.chairs[c.id]}` }))
-      .join("");
-    const acc = Object.values(sr.chairs).filter((v) => v === "accept").length;
+    const ac = D.chairs.map((c) => acDot(sr.chairs[c.id], { title: `${c.name}: ${sr.chairs[c.id]}` })).join("");
 
     host.innerHTML = `
-      <div class="walk-lead">
-        <span>
-          <strong>Meta-test (Appendix I):</strong> Before writing Appendix I, we ran the 8-family panel
-          on the draft of <em>this paper</em> under our ICLR 2025 setup. It reproduced the same echo pattern.
-        </span>
-        <span class="tag-pill tag-llm">ICLR 2025 setup</span>
-      </div>
-
       <div class="walk-grid is-three">
         <div class="walk-col" style="cursor:default">
           <div class="walk-col-head"><span class="walk-step-num">1</span><span>Independent review</span></div>
-          <div>
-            <div class="walk-row-label">8 LLMs (SD = ${sr.score_sd.first.toFixed(2)})</div>
-            <div class="mini-dots">${r1Dots}</div>
-          </div>
-          <p class="walk-note">Six models score the draft 8; two (GPT-5.6 Terra and DeepSeek V4 Flash) give 6.</p>
+          <div><div class="walk-row-label">8 LLMs (SD ${sr.score_sd.first.toFixed(2)})</div><div class="mini-dots">${r1}</div></div>
+          <p class="walk-note">Six models score our draft 8; two give 6.</p>
         </div>
-
         <div class="walk-col" style="cursor:default">
-          <div class="walk-col-head"><span class="walk-step-num">2</span><span>After peer discussion</span></div>
-          <div>
-            <div class="walk-row-label">8 LLMs (SD = ${sr.score_sd.discussion.toFixed(2)})</div>
-            <div class="mini-dots">${r2Dots}</div>
-          </div>
-          <p class="walk-note">Both 6s move up to 8 after reading peer reviews, leaving zero spread across all 8 families.</p>
-          <div class="walk-tag">Unanimous 8 (SD → 0.00)</div>
+          <div class="walk-col-head"><span class="walk-step-num">2</span><span>After discussion</span></div>
+          <div><div class="walk-row-label">8 LLMs (SD ${sr.score_sd.discussion.toFixed(2)})</div><div class="mini-dots">${r2}</div></div>
+          <p class="walk-note">Both 6s move to 8, collapsing score spread to zero.</p>
+          <div class="walk-tag">Unanimous 8</div>
         </div>
-
         <div class="walk-col" style="cursor:default">
           <div class="walk-col-head"><span class="walk-step-num">3</span><span>9 LLM Area chairs</span></div>
-          <div>
-            <div class="walk-row-label">${acc} / 9 Accept · ${9 - acc} / 9 Reject</div>
-            <div class="mini-dots">${acDots}</div>
-          </div>
-          <p class="walk-note">Eight of nine area chairs accept the draft; only GPT-5.6 Luna rejects it.</p>
+          <div><div class="walk-row-label">8/9 Accept · 1/9 Reject</div><div class="mini-dots">${ac}</div></div>
+          <p class="walk-note">Eight accept; only GPT-5.6 Luna rejects.</p>
         </div>
       </div>
-
       <div class="walk-detail">
-        <div class="walk-detail-head">
-          <h4>Critiques echoed across all 8 models</h4>
-          <span class="tag-pill tag-err">${Math.round(sr.overlap.raised_by_at_least_half * 100)}% of critiques echoed by ≥ 4 models</span>
-        </div>
         <ul class="echo-bullets">
-          <li><strong>8 / 8 models</strong> point out that OpenReview human ratings are an imperfect reference.</li>
-          <li><strong>7 / 8 models</strong> question the LLM judge behind the miss rate (which human annotators validate in Appendix H).</li>
-          <li>Only <strong>3 / 8 first reviews</strong> catch a substantive evaluation-design concern raised by our human co-authors—and even after 5 mention it in discussion, all 8 still score the draft 8.</li>
+          <li><strong>8/8 models</strong> flag that human ratings are an imperfect reference, and <strong>7/8</strong> question the LLM judge.</li>
+          <li>Only <strong>3/8 first reviews</strong> catch a co-author evaluation-design concern—and all 8 still score the draft 8 after discussion.</li>
         </ul>
         <details class="self-details">
-          <summary>Read why GPT-5.6 Luna was the lone area chair to reject this draft</summary>
-          <div class="ac-excerpt">${esc(sr.chair_excerpts["gpt-5.6-luna"])}</div>
+          <summary>Why did GPT-5.6 Luna reject our draft?</summary>
+          <div>“${esc(sr.chair_excerpts["gpt-5.6-luna"])}”</div>
         </details>
       </div>
     `;
   }
 
-  $$("[data-trace-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      traceState.mode = btn.dataset.traceMode;
+  $$("[data-trace-mode]").forEach((b) =>
+    b.addEventListener("click", () => {
+      traceState.mode = b.dataset.traceMode;
       renderTrace();
-    });
-  });
+    }),
+  );
   renderTrace();
 
   /* =========================================================================
-     3. §3 Scaling, Leaderboard, Blind Spots & Shared-Error Ceiling Sandbox
+     4. §3 Tested Fixes (6 headline fixes + full discussion baseline)
      ========================================================================= */
-  const scaleState = {
-    venue: "2023-25",
-    ratingMode: "final", // final | initial (only for ICLR 2021, ICLR 2025)
-    k: 8,
-  };
-
-  function getActiveScalingBundle() {
-    const v = scaleState.venue;
-    const hasInit = v === "ICLR 2021" || v === "ICLR 2025";
-    if (hasInit && scaleState.ratingMode === "initial") {
-      const pd = D.prediscussion[v];
-      return {
-        label: `${v} (Pre-discussion human snapshot)`,
-        papers: pd.papers,
-        llm: pd.initial.llm,
-        human: pd.initial.human,
-        human_equivalent: null,
-        ratio: pd.initial.ratio,
-        errCorr: pd.initial.error_corr,
-      };
-    }
-    const sc = D.scaling[v];
-    return {
-      label:
-        v === "2021-22"
-          ? "2021–22 Pooled (Before ChatGPT)"
-          : v === "2023-25"
-            ? "2023–25 Pooled (After ChatGPT)"
-            : v,
-      papers: sc.papers,
-      llm: sc.llm,
-      human: sc.human,
-      human_equivalent: sc.human_equivalent,
-      ratio: null,
-      errCorr: D.mechanics[v]
-        ? {
-            human_pairs: D.mechanics[v].human_err_corr,
-            llm_pairs: D.mechanics[v].llm_err_corr,
-          }
-        : null,
-    };
-  }
-
-  function renderScalingDeck() {
-    const v = scaleState.venue;
-    const hasInit = v === "ICLR 2021" || v === "ICLR 2025";
-    const prediscWrap = $("#predisc-wrap");
-    prediscWrap.hidden = !hasInit;
-    if (!hasInit) scaleState.ratingMode = "final";
-
-    $$("#venue-pills button").forEach((b) =>
-      b.setAttribute("aria-pressed", b.dataset.venue === v ? "true" : "false"),
-    );
-    $$("#predisc-pills button").forEach((b) =>
-      b.setAttribute("aria-pressed", b.dataset.ratingMode === scaleState.ratingMode ? "true" : "false"),
-    );
-
-    renderScalingChart();
-    renderLeaderboard();
-    renderBlindSpots();
-  }
-
-  function renderScalingChart() {
-    const bundle = getActiveScalingBundle();
-    const k = scaleState.k;
-    const llmPts = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ k: i, v: bundle.llm[String(i)] }));
-    const humPts = [1, 2, 3].map((i) => ({ k: i, v: bundle.human[String(i)] }));
-
-    const allVals = [
-      ...llmPts.flatMap((p) => p.v),
-      ...humPts.flatMap((p) => p.v),
-    ];
-    const yMin = Math.max(0.05, Math.floor((Math.min(...allVals) - 0.03) * 20) / 20);
-    const yMax = Math.min(0.75, Math.ceil((Math.max(...allVals) + 0.03) * 20) / 20);
-
-    const W = 490;
-    const H = 266;
-    const m = { t: 16, r: 24, b: 44, l: 46 };
-    const iw = W - m.l - m.r;
-    const ih = H - m.t - m.b;
-    const sx = (kk) => m.l + ((kk - 1) / 7) * iw;
-    const sy = (val) => m.t + (1 - (val - yMin) / (yMax - yMin)) * ih;
-
-    const poly = (pts) => pts.map((p) => `${sx(p.k).toFixed(1)},${sy(p.v[0]).toFixed(1)}`).join(" ");
-    const band = (pts) => {
-      const top = pts.map((p) => `${sx(p.k).toFixed(1)},${sy(p.v[2]).toFixed(1)}`);
-      const bot = [...pts].reverse().map((p) => `${sx(p.k).toFixed(1)},${sy(p.v[1]).toFixed(1)}`);
-      return `M ${top.join(" L ")} L ${bot.join(" L ")} Z`;
-    };
-
-    const yTicks = [];
-    for (let t = Math.ceil(yMin * 10) / 10; t <= yMax + 1e-6; t += 0.1) {
-      yTicks.push(Number(t.toFixed(2)));
-    }
-
-    const llmK = bundle.llm[String(k)];
-    const llmGain = bundle.llm["8"][0] - bundle.llm["1"][0];
-    const humGain = bundle.human["3"][0] - bundle.human["1"][0];
-    const gainPct = Math.round((llmGain / humGain) * 100);
-
-    let eqLine = "";
-    if (bundle.human_equivalent && bundle.human_equivalent >= 1 && bundle.human_equivalent <= 3.05) {
-      const y8 = sy(bundle.llm["8"][0]);
-      const xEq = sx(bundle.human_equivalent);
-      eqLine = `
-        <line x1="${xEq.toFixed(1)}" y1="${y8.toFixed(1)}" x2="${sx(8).toFixed(1)}" y2="${y8.toFixed(1)}"
-              stroke="#225780" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.8"/>
-        <circle cx="${xEq.toFixed(1)}" cy="${y8.toFixed(1)}" r="4" fill="#fff" stroke="#225780" stroke-width="2"/>
-        <text x="${sx(8) - 4}" y="${(y8 - 8).toFixed(1)}" text-anchor="end" font-size="11.5" font-weight="700" fill="#173f5e">
-          ≈ ${bundle.human_equivalent.toFixed(1)} humans
-        </text>
-      `;
-    }
-
-    $("#scaling-subtitle").textContent = `${bundle.label} · ${bundle.papers} submissions with ≥4 human ratings`;
-
-    $("#scaling-readout").innerHTML = `
-      <span class="scrub-chip"><i class="scrub-dot" style="background:var(--llm)"></i><strong>k = ${k} LLMs:</strong> r = ${llmK[0].toFixed(3)} [${llmK[1].toFixed(2)}, ${llmK[2].toFixed(2)}]</span>
-      <span class="scrub-chip"><i class="scrub-dot" style="background:var(--human)"></i><strong>3 Humans:</strong> r = ${bundle.human["3"][0].toFixed(3)}</span>
-      <span class="scrub-chip"><strong>+7 LLMs vs +2 Humans:</strong> ${gainPct}% of human gain</span>
-    `;
-
-    $("#scaling-chart").innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Committee scaling curve for ${esc(bundle.label)}">
-        ${yTicks
-          .map(
-            (t) => `
-          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.08)"/>
-          <text x="${m.l - 8}" y="${(sy(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(2)}</text>`,
-          )
-          .join("")}
-        ${[1, 2, 3, 4, 5, 6, 7, 8]
-          .map(
-            (i) => `
-          <text x="${sx(i).toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="11.5" font-family="JetBrains Mono, monospace" font-weight="${
-            i === k ? "700" : "400"
-          }" fill="${i === k ? "#173f5e" : "#617076"}">${i}</text>`,
-          )
-          .join("")}
-        <text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#617076">Reviewers in committee (k)</text>
-
-        <path d="${band(humPts)}" fill="#1f6e58" fill-opacity="0.14"/>
-        <path d="${band(llmPts)}" fill="#225780" fill-opacity="0.15"/>
-
-        <polyline points="${poly(humPts)}" fill="none" stroke="#1f6e58" stroke-width="2.4" stroke-dasharray="5 3"/>
-        <polyline points="${poly(llmPts)}" fill="none" stroke="#225780" stroke-width="2.6"/>
-        ${eqLine}
-
-        <line x1="${sx(k).toFixed(1)}" y1="${m.t}" x2="${sx(k).toFixed(1)}" y2="${H - m.b}" stroke="#225780" stroke-opacity="0.22" stroke-dasharray="2 3"/>
-
-        ${humPts
-          .map(
-            (p) =>
-              `<rect x="${(sx(p.k) - 4).toFixed(1)}" y="${(sy(p.v[0]) - 4).toFixed(1)}" width="8" height="8" rx="1.5" fill="#fff" stroke="#1f6e58" stroke-width="2"/>`,
-          )
-          .join("")}
-        ${llmPts
-          .map(
-            (p) =>
-              `<circle class="k-dot" data-k="${p.k}" cx="${sx(p.k).toFixed(1)}" cy="${sy(p.v[0]).toFixed(1)}" r="${
-                p.k === k ? 6 : 4
-              }" fill="${p.k === k ? "#225780" : "#fff"}" stroke="#225780" stroke-width="2.2" style="cursor:pointer"/>`,
-          )
-          .join("")}
-      </svg>
-    `;
-
-    $$(".k-dot", $("#scaling-chart")).forEach((dot) =>
-      dot.addEventListener("click", () => {
-        scaleState.k = Number(dot.dataset.k);
-        renderScalingChart();
-      }),
-    );
-
-    $("#k-picker").innerHTML =
-      `<span class="k-picker-label">Inspect k:</span>` +
-      [1, 2, 3, 4, 5, 6, 7, 8]
-        .map(
-          (i) =>
-            `<button type="button" class="k-btn" data-pick-k="${i}" aria-pressed="${
-              i === k ? "true" : "false"
-            }">${i}</button>`,
-        )
-        .join("");
-    $$("[data-pick-k]", $("#k-picker")).forEach((btn) =>
-      btn.addEventListener("click", () => {
-        scaleState.k = Number(btn.dataset.pickK);
-        renderScalingChart();
-      }),
-    );
-
-    // Mechanics mini-stats
-    const mech = D.mechanics[scaleState.venue];
-    const mechEl = $("#scaling-mechanics");
-    if (bundle.errCorr) {
-      const hErr = bundle.errCorr.human_pairs[0];
-      const lErr = bundle.errCorr.llm_pairs[0];
-      const ratioX = (lErr / hErr).toFixed(1);
-      const ceilTxt = mech
-        ? `${mech.corr8_human_mean.toFixed(2)} / ${mech.ceiling.toFixed(2)} ceiling`
-        : `Gain ratio ${Math.round(bundle.ratio * 100)}%`;
-      mechEl.innerHTML = `
-        <div class="mini-stat">
-          <div class="mini-stat-label">Pairwise error corr. (LLMs vs. Humans)</div>
-          <div class="mini-stat-val"><span style="color:var(--err-d)">${lErr.toFixed(2)}</span> vs. <span style="color:var(--human-d)">${hErr.toFixed(2)}</span> (${ratioX}×)</div>
-        </div>
-        <div class="mini-stat">
-          <div class="mini-stat-label">${mech ? "8-LLM corr. vs. k→∞ theoretical ceiling" : "Pre-discussion scaling ratio"}</div>
-          <div class="mini-stat-val">${esc(ceilTxt)}</div>
-        </div>
-      `;
-    } else {
-      const eraVenues = D.venues.filter((x) => x.era === scaleState.venue).map((x) => D.mechanics[x.key]);
-      const hAvg = mean(eraVenues.map((x) => x.human_err_corr[0]));
-      const lAvg = mean(eraVenues.map((x) => x.llm_err_corr[0]));
-      const exAvg = mean(eraVenues.map((x) => x.agreement_excess));
-      mechEl.innerHTML = `
-        <div class="mini-stat">
-          <div class="mini-stat-label">Mean pairwise error corr. (LLMs vs. Humans)</div>
-          <div class="mini-stat-val"><span style="color:var(--err-d)">${lAvg.toFixed(2)}</span> vs. <span style="color:var(--human-d)">${hAvg.toFixed(2)}</span> (${(lAvg / hAvg).toFixed(1)}×)</div>
-        </div>
-        <div class="mini-stat">
-          <div class="mini-stat-label">Excess LLM agreement beyond accuracy</div>
-          <div class="mini-stat-val" style="color:var(--llm-d)">+${exAvg.toFixed(2)} Pearson r</div>
-        </div>
-      `;
-    }
-  }
-
-  function renderLeaderboard() {
-    const v = scaleState.venue;
-    const isPooled = v === "2021-22" || v === "2023-25";
-    let rows = [];
-    let humanVal = 0;
-
-    if (isPooled) {
-      const eraKeys = D.venues.filter((x) => x.era === v).map((x) => x.key);
-      humanVal = mean(eraKeys.map((ek) => D.leaderboard.venues[ek].human));
-      rows = D.models.map((m) => ({
-        id: m.id,
-        name: m.name,
-        family: m.family,
-        val: mean(eraKeys.map((ek) => D.leaderboard.venues[ek].models[m.id])),
-      }));
-      $("#leaderboard-subtitle").textContent = `${
-        v === "2021-22" ? "2021–22 (3-venue mean)" : "2023–25 (3-venue mean)"
-      } · Single-reviewer Pearson r with held-out human`;
-    } else {
-      const src = D.leaderboard.venues[v];
-      humanVal = src.human;
-      rows = D.models.map((m) => ({
-        id: m.id,
-        name: m.name,
-        family: m.family,
-        val: src.models[m.id],
-      }));
-      $("#leaderboard-subtitle").textContent = `${v} (${src.papers} papers) · Single-reviewer Pearson r with held-out human`;
-    }
-
-    rows.sort((a, b) => b.val - a.val);
-    const maxVal = Math.max(0.58, ...rows.map((r) => r.val), humanVal) + 0.04;
-    const W = 490;
-    const rowH = 31;
-    const m = { t: 28, r: 46, b: 28, l: 132 };
-    const H = m.t + rows.length * rowH + m.b;
-    const iw = W - m.l - m.r;
-    const sx = (val) => m.l + (val / maxVal) * iw;
-    const hx = sx(humanVal);
-    const hxLabel = Math.min(W - 56, Math.max(m.l + 44, hx));
-
-    const beatsCount = rows.filter((r) => r.val >= humanVal).length;
-
-    $("#leaderboard-chart").innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Single-model reviewer leaderboard">
-        ${[0, 0.2, 0.4, 0.6]
-          .filter((t) => t <= maxVal)
-          .map(
-            (t) => `
-          <line x1="${sx(t).toFixed(1)}" y1="${m.t - 4}" x2="${sx(t).toFixed(1)}" y2="${H - m.b}" stroke="rgba(24,34,38,0.07)"/>
-          <text x="${sx(t).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
-          )
-          .join("")}
-
-        ${rows
-          .map((r, i) => {
-            const y = m.t + i * rowH;
-            const bw = Math.max(2, sx(r.val) - m.l);
-            const beats = r.val >= humanVal;
-            const fill = i === 0 ? "#173f5e" : beats ? "#225780" : "#8ba5ba";
-            return `
-              <text x="${m.l - 10}" y="${y + 16}" text-anchor="end" font-size="12.5" font-weight="${
-                i === 0 ? "700" : "500"
-              }" fill="#182226">${esc(r.name)}</text>
-              <rect x="${m.l}" y="${y + 4}" width="${bw.toFixed(1)}" height="17" rx="4.5" fill="${fill}"/>
-              <text x="${(m.l + bw + 7).toFixed(1)}" y="${y + 16.5}" font-size="11.5" font-weight="600" font-family="JetBrains Mono, monospace" fill="#182226">${r.val.toFixed(2)}</text>
-            `;
-          })
-          .join("")}
-
-        <line x1="${hx.toFixed(1)}" y1="${m.t - 6}" x2="${hx.toFixed(1)}" y2="${H - m.b}" stroke="#1f6e58" stroke-width="2" stroke-dasharray="4 3"/>
-        <text x="${hxLabel.toFixed(1)}" y="${m.t - 11}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#145140">
-          1 human (${humanVal.toFixed(2)})
-        </text>
-      </svg>
-    `;
-
-    $("#leaderboard-note").innerHTML =
-      `<strong>${beatsCount} of 8 models</strong> match or exceed a single human reviewer (${humanVal.toFixed(2)}) on this split—led by <strong>${esc(rows[0].name)}</strong> (${rows[0].val.toFixed(2)}). Across all 6 venues, Kimi K3 averages <span class="num">0.44</span> vs. <span class="num">0.33</span> for one human, showing the panel shortfall is driven by correlated errors rather than weak individual models.`;
-  }
-
-  function renderBlindSpots() {
-    const v = scaleState.venue;
-    const isEra = v === "2021-22" || v === "2023-25";
-    const colors = {
-      "ICLR 2021": "#6b5ca5",
-      "ICLR 2022": "#1f6e58",
-      "NeurIPS 2022": "#b36617",
-      "NeurIPS 2023": "#3a7ca5",
-      "ICLR 2025": "#173f5e",
-      "ICML 2025": "#72a8cf",
-    };
-
-    const W = 520;
-    const H = 272;
-    const m = { t: 18, r: 108, b: 42, l: 44 };
-    const iw = W - m.l - m.r;
-    const ih = H - m.t - m.b;
-    const sx = (k) => m.l + ((k - 1) / 7) * iw;
-    const sy = (pct) => m.t + (1 - pct / 85) * ih;
-
-    const venueActive = (vk) =>
-      isEra ? D.venues.find((x) => x.key === vk)?.era === v : vk === v;
-
-    // De-overlap active end labels (enforce >= 14px vertical separation)
-    const activeLabels = D.venues
-      .filter((vo) => venueActive(vo.key))
-      .map((vo) => ({
-        vk: vo.key,
-        rawY: sy(D.miss_curves[vo.key].curve[7][0]),
-        y: sy(D.miss_curves[vo.key].curve[7][0]),
-        val: Math.round(D.miss_curves[vo.key].curve[7][0]),
-      }))
-      .sort((a, b) => a.rawY - b.rawY);
-    for (let i = 1; i < activeLabels.length; i++) {
-      if (activeLabels[i].y - activeLabels[i - 1].y < 14.5) {
-        activeLabels[i].y = activeLabels[i - 1].y + 14.5;
-      }
-    }
-    const labelByKey = Object.fromEntries(activeLabels.map((l) => [l.vk, l]));
-
-    const venuePaths = D.venues
-      .map((vo) => {
-        const vk = vo.key;
-        const pts = D.miss_curves[vk].curve.map((c, idx) => `${sx(idx + 1).toFixed(1)},${sy(c[0]).toFixed(1)}`).join(" ");
-        const active = venueActive(vk);
-        const lastY = sy(D.miss_curves[vk].curve[7][0]);
-        const lbl = labelByKey[vk];
-        const dash = vo.era === "2023-25" ? 'stroke-dasharray="5 3"' : "";
-        return `
-          <polyline points="${pts}" fill="none" stroke="${colors[vk]}" stroke-width="${
-            active ? 2.6 : 1.5
-          }" opacity="${active ? 1 : 0.25}" ${dash}/>
-          <circle cx="${sx(8).toFixed(1)}" cy="${lastY.toFixed(1)}" r="${active ? 3.5 : 2.3}" fill="${colors[vk]}" opacity="${active ? 1 : 0.35}"/>
-          ${
-            lbl
-              ? `<line x1="${(sx(8) + 3).toFixed(1)}" y1="${lastY.toFixed(1)}" x2="${(sx(8) + 9).toFixed(1)}" y2="${lbl.y.toFixed(1)}" stroke="${colors[vk]}" stroke-width="0.9" opacity="0.5"/>
-                 <text x="${sx(8) + 11}" y="${(lbl.y + 3.5).toFixed(1)}" font-size="11" font-weight="650" fill="${colors[vk]}">${vk.replace("NeurIPS ", "NIPS ")} (${lbl.val}%)</text>`
-              : ""
-          }
-        `;
-      })
-      .join("");
-
-    const humPts = D.human_miss_curve.map((val, idx) => `${sx(idx + 1).toFixed(1)},${sy(val).toFixed(1)}`).join(" ");
-
-    $("#miss-chart").innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weakness miss rate by pooled reviews">
-        ${[0, 20, 40, 60, 80]
-          .map(
-            (t) => `
-          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.08)"/>
-          <text x="${m.l - 8}" y="${(sy(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#617076">${t}%</text>`,
-          )
-          .join("")}
-        ${[1, 2, 3, 4, 5, 6, 7, 8]
-          .map(
-            (i) =>
-              `<text x="${sx(i).toFixed(1)}" y="${H - 20}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#617076">${i}</text>`,
-          )
-          .join("")}
-        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="11" fill="#617076">Reviews pooled (k)</text>
-
-        <polyline points="${humPts}" fill="none" stroke="#617076" stroke-width="2" />
-        ${D.human_miss_curve
-          .map(
-            (val, idx) =>
-              `<rect x="${(sx(idx + 1) - 3.5).toFixed(1)}" y="${(sy(val) - 3.5).toFixed(1)}" width="7" height="7" fill="#fff" stroke="#617076" stroke-width="1.8"/>`,
-          )
-          .join("")}
-        <text x="${sx(4) + 8}" y="${sy(2).toFixed(1)}" font-size="11" font-weight="600" fill="#617076">Humans (0% at 4)</text>
-
-        ${venuePaths}
-      </svg>
-    `;
-
-    // Rigor stacked bars
-    $("#rigor-venue-label").textContent = isEra ? `Highlighting ${v}` : `Highlighting ${v}`;
-    $("#rigor-bars").innerHTML =
-      D.venues
-        .map((vo) => {
-          const mk = D.missed_by_kind[vo.key];
-          const rigor = mk.rigor_share_of_missed[0] * 100;
-          const otherSub = Math.max(0, (mk.substantive_share_of_missed[0] - mk.rigor_share_of_missed[0]) * 100);
-          const pres = Math.max(0, 100 - rigor - otherSub);
-          const active = venueActive(vo.key);
-          return `
-            <div class="rigor-row ${active ? "is-active" : ""}" style="opacity:${active ? 1 : 0.48}">
-              <div class="rigor-row-top">
-                <span>${esc(vo.key)} <span class="muted-sm">(${mk.weaknesses.toLocaleString()} flaws)</span></span>
-                <span class="num" style="color:var(--err-d)">${Math.round(rigor)}% rigor · ${Math.round(rigor + otherSub)}% subst.</span>
-              </div>
-              <div class="rigor-track" role="img" aria-label="${vo.key}: ${Math.round(rigor)}% core rigor, ${Math.round(otherSub)}% other substantive, ${Math.round(pres)}% presentation">
-                <div class="rigor-seg-rigor" style="width:${rigor.toFixed(1)}%"></div>
-                <div class="rigor-seg-other" style="width:${otherSub.toFixed(1)}%"></div>
-                <div class="rigor-seg-pres" style="width:${pres.toFixed(1)}%"></div>
-              </div>
-            </div>
-          `;
-        })
-        .join("") +
-      `
-      <div class="rigor-legend">
-        <span><i style="background:var(--err)"></i>Core rigor (soundness / experiments)</span>
-        <span><i style="background:#d78b59"></i>Other substantive</span>
-        <span><i style="background:#c7d1d8"></i>Presentation</span>
-      </div>`;
-  }
-
-  $$("#venue-pills button").forEach((b) =>
-    b.addEventListener("click", () => {
-      scaleState.venue = b.dataset.venue;
-      renderScalingDeck();
-    }),
-  );
-  $$("#predisc-pills button").forEach((b) =>
-    b.addEventListener("click", () => {
-      scaleState.ratingMode = b.dataset.ratingMode;
-      renderScalingDeck();
-    }),
-  );
-  renderScalingDeck();
-
-  /* --- Shared-Error Ceiling Simulator (Appendix E exact formulas) --- */
-  const simKInput = $("#sim-k");
-  const simRhoInput = $("#sim-rho");
-
-  function renderCeilingSandbox() {
-    const k = Number(simKInput.value);
-    const rhoE = Number(simRhoInput.value); // pairwise error correlation = C / V
-    $("#sim-k-val").textContent = `${k} ${k === 1 ? "reviewer" : "reviewers"}`;
-    $("#sim-rho-val").textContent = rhoE.toFixed(2);
-
-    // Calibrated from paper's empirical signal-to-noise ratio (r_1 with human mean ≈ 0.58 => SNR = r1^2/(1-r1^2) ≈ 0.51)
-    const r1 = 0.58;
-    const snr = (r1 * r1) / (1 - r1 * r1); // b^2 Var(h) / V
-    const corrAt = (kk) => {
-      const varRatio = rhoE + (1 - rhoE) / kk; // Var(e_bar_k) / V
-      return Math.sqrt(snr / (snr + varRatio));
-    };
-    const ceiling = Math.sqrt(snr / (snr + rhoE));
-    const curR = corrAt(k);
-    const r8 = corrAt(8);
-    const gapToCeil = ceiling - curR;
-
-    const totalErrRatio = rhoE + (1 - rhoE) / k; // fraction of single-reviewer error variance V
-    const sharedShareOfCur = (rhoE / totalErrRatio) * 100;
-    const sharedPctOfV = rhoE * 100;
-    const idioPctOfV = ((1 - rhoE) / k) * 100;
-
-    // Left: Variance decomposition SVG
-    $("#sim-decomp").innerHTML = `
-      <svg viewBox="0 0 360 170" role="img" aria-label="Panel error variance decomposition">
-        <text x="0" y="14" font-size="11.5" fill="#617076">Single reviewer error variance = 100% of V</text>
-        <rect x="0" y="22" width="350" height="24" rx="6" fill="#f1efe8" stroke="rgba(24,34,38,0.08)"/>
-        <rect x="0" y="22" width="${(sharedPctOfV * 3.5).toFixed(1)}" height="24" rx="6" fill="#b94438" fill-opacity="0.88"/>
-        <rect x="${(sharedPctOfV * 3.5).toFixed(1)}" y="22" width="${((100 - sharedPctOfV) * 3.5).toFixed(1)}" height="24" rx="4" fill="#225780" fill-opacity="0.35"/>
-
-        <text x="0" y="72" font-size="12" font-weight="650" fill="#182226">Committee of k = ${k} · ${(totalErrRatio * 100).toFixed(0)}% of V remains</text>
-        <rect x="0" y="80" width="350" height="30" rx="7" fill="#f1efe8" stroke="rgba(24,34,38,0.08)"/>
-        <rect x="0" y="80" width="${(sharedPctOfV * 3.5).toFixed(1)}" height="30" rx="7" fill="#b94438"/>
-        <rect x="${(sharedPctOfV * 3.5).toFixed(1)}" y="80" width="${Math.max(1.5, idioPctOfV * 3.5).toFixed(1)}" height="30" rx="4" fill="#225780"/>
-
-        <rect x="0" y="128" width="11" height="11" rx="3" fill="#b94438"/>
-        <text x="17" y="138" font-size="11.5" fill="#3b484d">Shared floor C (${sharedPctOfV.toFixed(0)}% of V · immovable)</text>
-        <rect x="0" y="148" width="11" height="11" rx="3" fill="#225780"/>
-        <text x="17" y="158" font-size="11.5" fill="#3b484d">Idiosyncratic (V−C)/k (${idioPctOfV.toFixed(1)}% of V · shrinks as 1/k)</text>
-      </svg>
-    `;
-
-    // Right: Curve k=1..50 SVG
-    const W = 470;
-    const H = 176;
-    const m = { t: 20, r: 22, b: 30, l: 42 };
-    const iw = W - m.l - m.r;
-    const ih = H - m.t - m.b;
-    const sx = (kk) => m.l + ((kk - 1) / 49) * iw;
-    const sy = (val) => m.t + (1 - (val - 0.45) / 0.55) * ih;
-
-    const pts = [];
-    for (let i = 1; i <= 50; i++) {
-      pts.push(`${sx(i).toFixed(1)},${sy(corrAt(i)).toFixed(1)}`);
-    }
-
-    $("#sim-curve").innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Asymptotic panel correlation ceiling">
-        ${[0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-          .map(
-            (t) => `
-          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.07)"/>
-          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
-          )
-          .join("")}
-        ${[1, 8, 20, 35, 50]
-          .map(
-            (t) =>
-              `<text x="${sx(t).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">k=${t}</text>`,
-          )
-          .join("")}
-
-        <line x1="${m.l}" y1="${sy(ceiling).toFixed(1)}" x2="${W - m.r}" y2="${sy(ceiling).toFixed(1)}" stroke="#b94438" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <text x="${W - m.r - 4}" y="${(sy(ceiling) - 6).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="#8f3026">
-          k→∞ ceiling = ${ceiling.toFixed(2)}
-        </text>
-
-        <polyline points="${pts.join(" ")}" fill="none" stroke="#225780" stroke-width="2.5"/>
-        <circle cx="${sx(k).toFixed(1)}" cy="${sy(curR).toFixed(1)}" r="5.5" fill="#225780" stroke="#fff" stroke-width="2"/>
-        <text x="${Math.min(W - m.r - 45, Math.max(m.l + 40, sx(k))).toFixed(1)}" y="${(sy(curR) + 17).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="#173f5e">
-          r=${curR.toFixed(2)}
-        </text>
-      </svg>
-    `;
-
-    $("#sim-callout").innerHTML =
-      `At <strong>ρ<sub>e</sub> = ${rhoE.toFixed(2)}</strong> and <strong>k = ${k}</strong>, shared error already accounts for <strong>${sharedShareOfCur.toFixed(0)}%</strong> of total panel error variance. Panel correlation reaches <span class="num">${curR.toFixed(3)}</span>—within <span class="num">${gapToCeil.toFixed(3)}</span> of the infinite-panel ceiling (<span class="num">${ceiling.toFixed(3)}</span>). Compare <span class="num">k=8</span> (<span class="num">${r8.toFixed(3)}</span>) to <span class="num">k=∞</span> (<span class="num">${ceiling.toFixed(3)}</span>): adding infinitely many equally correlated models adds only <span class="num">+${(ceiling - r8).toFixed(3)}</span>.`;
-  }
-
-  simKInput?.addEventListener("input", renderCeilingSandbox);
-  simRhoInput?.addEventListener("input", renderCeilingSandbox);
-  $$("[data-sim-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const p = btn.dataset.simPreset;
-      if (p === "human") {
-        simKInput.value = 3;
-        simRhoInput.value = 0.22;
-      } else if (p === "llm") {
-        simKInput.value = 8;
-        simRhoInput.value = 0.61;
-      } else {
-        simKInput.value = 8;
-        simRhoInput.value = 0.78;
-      }
-      renderCeilingSandbox();
-    });
-  });
-  renderCeilingSandbox();
-
-  /* =========================================================================
-     4. §4 Remedy Lab ("Try to Fix the Panel") + Table 3 Scorecard
-     ========================================================================= */
-  const REMEDY_DEFS = [
+  const FIXES = [
     {
       id: "families",
-      group: "Who sits",
-      name: "8 Families (vs 4)",
-      scorecardName: "Families",
-      aim: "More independent judgment",
+      group: "Who sits on the panel",
+      cls: "",
+      name: "More model families (8 vs. 4)",
       aimStatus: "no",
-      aimText: "No (errors more correlated)",
+      aim: "No",
       scoreStatus: "yes",
-      scoreText: "Yes, both groups",
-      pooledArm: null,
+      score: "Yes",
+      kind: "group",
       groupKey: "families",
-      diagnosis:
-        "Switching from 4 to 8 model families lifts score correlation by +0.04 in both eras, but pairwise error correlation rises (+0.05 to +0.07). Splitting our 8 models into the 4 strongest vs. all 8 confirms the gain comes from stronger individual models—the top 4 alone match all 8 in score correlation.",
+      verdict:
+        "Raises score correlation by +0.04, but error correlation rises (+0.05 to +0.07). The four strongest models alone match all eight—gains come from model strength, not independence.",
     },
     {
       id: "roles",
-      group: "Who sits",
-      name: "Specialized roles",
-      scorecardName: "Roles",
-      aim: "Find missed weaknesses",
+      group: "Who sits on the panel",
+      cls: "",
+      name: "Specialized reviewer roles",
       aimStatus: "partly",
-      aimText: "Partly (miss rate down 2–4 pts, 2021–22 only)",
+      aim: "Partly",
       scoreStatus: "no",
-      scoreText: "No (score corr. falls on 2023–25)",
+      score: "No",
+      kind: "pooled",
       pooledArm: "roles",
-      groupKey: "roles",
-      diagnosis:
-        "Assigning focus roles (soundness, experiments, clarity, novelty) modestly broadens textual coverage on earlier venues, but triggers blanket score deflation (79% of papers drop) and lowers score correlation on 2023–25 venues (−0.04).",
+      verdict:
+        "Trims missed weaknesses by 2–4 points on 2021–22 venues, but lowers scores on 79% of papers and degrades 2023–25 score correlation (−0.04).",
     },
     {
       id: "notes",
-      group: "What they read",
-      name: "+3 Missed notes",
-      scorecardName: "Notes",
-      aim: "Supply missed weaknesses",
+      group: "What reviewers read",
+      cls: "g-amber",
+      name: "Show 3 missed weaknesses",
       aimStatus: "yes",
-      aimText: "Yes (56–66% written in & endorsed)",
+      aim: "Yes",
       scoreStatus: "partly",
-      scoreText: "Slightly, 2021–22",
+      score: "Slightly",
+      kind: "pooled",
       pooledArm: "notes",
-      groupKey: "notes",
-      diagnosis:
-        "Human annotators confirm models genuinely incorporate 56–66% of valid missed-weakness notes into their critiques (vs. 9–14% for decoy notes from unrelated papers). Yet numerical scores stay decoupled: score correlation moves by 0.00 pooled.",
-    },
-    {
-      id: "notes_fresh",
-      group: "What they read",
-      name: "Notes (fresh review)",
-      scorecardName: null,
-      aim: "Rule out score anchoring",
-      aimStatus: "yes",
-      aimText: "Yes (generated from scratch)",
-      scoreStatus: "no",
-      scoreText: "No (Δ score corr. ≈ 0.00)",
-      pooledArm: null,
-      groupKey: "notes_fresh",
-      diagnosis:
-        "Supplying the exact same 3 missed weaknesses before generating a brand-new review eliminates anchoring to the first score, yet score correlation, AUROC, and error correlation all remain statistically indistinguishable from zero.",
+      verdict:
+        "Reviewers genuinely write 56–66% of valid missed flaws into their critiques (vs. 9–14% for decoys), yet score correlation stays flat (0.00 pooled).",
     },
     {
       id: "discussion",
-      group: "How they interact",
-      name: "Full discussion",
-      scorecardName: null,
-      aim: "Correct errors via deliberation",
+      group: "How reviewers interact",
+      cls: "g-err",
+      name: "Full peer discussion",
       aimStatus: "no",
-      aimText: "No (amplifies shared error)",
+      aim: "No",
       scoreStatus: "no",
-      scoreText: "No (worse on both eras)",
+      score: "No",
+      kind: "pooled",
       pooledArm: "discussion",
-      groupKey: "discussion",
-      diagnosis:
-        "Reading anonymized peer reviews and scores halves score spread and drives pairwise error correlation up by +0.25 pooled (+42–123% error covariance growth across venues) while lowering score correlation.",
+      verdict:
+        "Halves score spread and boosts pairwise error correlation by +0.25 pooled while lowering accuracy—conformity without correction.",
     },
     {
-      id: "hidden_scores",
-      group: "How they interact",
-      name: "Hidden scores",
-      scorecardName: "Restricted discussion",
-      aim: "Keep judgments independent in discussion",
+      id: "restricted",
+      group: "How reviewers interact",
+      cls: "g-err",
+      name: "Restricted discussion",
       aimStatus: "partly",
-      aimText: "Partly (cuts 1/3–1/2 of error-corr. spike)",
+      aim: "Partly",
       scoreStatus: "no",
-      scoreText: "No (degrades 2023–25 accuracy)",
-      pooledArm: "discussion_text",
-      groupKey: "hidden_scores",
-      diagnosis:
-        "Masking numerical scores removes about one-third of the conformity surge, yet error correlation still climbs +0.16 pooled and 84% of papers receive lower scores—degrading 2023–25 score correlation by −0.06.",
-    },
-    {
-      id: "hidden_verdicts",
-      group: "How they interact",
-      name: "Hidden verdicts",
-      scorecardName: null,
-      aim: "Remove explicit verdict anchors",
-      aimStatus: "partly",
-      aimText: "Partly (still +0.14 error corr.)",
-      scoreStatus: "no",
-      scoreText: "No (−0.08 corr. on 2023–25)",
+      score: "No",
+      kind: "pooled",
       pooledArm: "discussion_masked",
-      groupKey: "hidden_verdicts",
-      diagnosis:
-        "Stripping both scores and verdict phrases ('accept', 'borderline', etc.) causes the largest blanket deflation (86% of papers fall) and still raises error correlation by +0.14 pooled—proving models conform through semantic arguments alone.",
-    },
-    {
-      id: "independence",
-      group: "How they interact",
-      name: "Independence prompt",
-      scorecardName: null,
-      aim: "Prompt models to verify claims",
-      aimStatus: "partly",
-      aimText: "Partly (still +0.17 error corr.)",
-      scoreStatus: "no",
-      scoreText: "No (−0.05 corr. on 2023–25)",
-      pooledArm: "discussion_independent",
-      groupKey: "independence",
-      diagnosis:
-        "Explicitly telling each LLM to treat peer reviews only as claims to verify against the paper leaves error correlation +0.17 higher pooled and fails to improve score accuracy.",
+      verdict:
+        "Masking peer scores and verdicts removes only 1/3–1/2 of the error-correlation surge (+0.14 pooled) and still drops scores across 86% of papers.",
     },
     {
       id: "no_discussion",
-      group: "How they interact",
+      group: "How reviewers interact",
+      cls: "g-err",
       name: "Skip discussion",
-      scorecardName: "No discussion",
-      aim: "Avoid conformity",
       aimStatus: "yes",
-      aimText: "Yes",
+      aim: "Yes",
       scoreStatus: "yes",
-      scoreText: "Yes (averts discussion drop)",
-      pooledArm: null,
-      groupKey: null,
-      diagnosis:
-        "The only interaction strategy that preserves independent initial reviews is to skip deliberation altogether—avoiding the +0.24 to +0.27 surge in error correlation and the −0.02 to −0.05 accuracy loss of discussion.",
+      score: "Yes",
+      kind: "nodisc",
+      verdict:
+        "Keeping initial independent reviews is the only interaction design that avoids the +0.24 to +0.27 conformity spike and accuracy drop.",
     },
     {
       id: "human_chairs",
       group: "Who decides",
-      name: "Human-review chairs",
-      scorecardName: "Human-review chairs",
-      aim: "Reduce chairs' unanimous errors",
+      cls: "g-human",
+      name: "Give chairs human reviews",
       aimStatus: "partly",
-      aimText: "Partly (11.2% → 5.8%, still 2–13%)",
+      aim: "Partly",
       scoreStatus: "na",
-      scorePill: "N/A",
-      scoreRest: "(decision stage)",
-      scoreText: "N/A (decision stage)",
-      pooledArm: null,
-      groupKey: null,
-      diagnosis:
-        "Feeding 9 LLM area chairs human reviews instead of panel reviews halves unanimous errors (11.2% → 5.8% pooled). Even then, all nine chairs make the identical wrong decision on 2–13% of papers—matching panel error rates on NeurIPS 2022 and ICML 2025.",
+      score: "N/A",
+      kind: "chairs",
+      verdict:
+        "Cuts unanimous 9-chair errors roughly in half (11.2% → 5.8% pooled), yet all nine LLM chairs still err together on 2–13% of papers.",
     },
   ];
 
-  const labState = {
-    remedy: "notes",
-    era: "pooled", // pooled | 2021-22 | 2023-25
-  };
+  let activeFix = "notes";
 
-  function renderRemedySelector() {
+  function meterSigned(label, val, ci, minV, maxV, higherBetter, fullFixVal = null) {
+    const zPct = ((0 - minV) / (maxV - minV)) * 100;
+    const vPct = ((Math.max(minV, Math.min(maxV, val)) - minV) / (maxV - minV)) * 100;
+    const sig = ci ? ci[0] > 0 || ci[1] < 0 : Math.abs(val) >= 0.015;
+    const good = sig && (higherBetter ? val > 0 : val < 0);
+    const bad = sig && (higherBetter ? val < 0 : val > 0);
+    const fill = good ? "var(--human)" : bad ? "var(--err)" : "var(--llm)";
+    const ffPct = fullFixVal !== null ? Math.max(2, Math.min(98, ((fullFixVal - minV) / (maxV - minV)) * 100)) : null;
+
+    return `
+      <div class="meter-row">
+        <div class="meter-head">
+          <span>${esc(label)}</span>
+          <span class="meter-val ${good ? "good" : bad ? "bad" : "flat"}">${fmtSigned(val, 2)}${sig ? "*" : ""}</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-marker plain" style="left:${zPct.toFixed(1)}%"></div>
+          ${ffPct !== null ? `<div class="meter-marker fullfix" style="left:${ffPct.toFixed(1)}%"></div>` : ""}
+          <div class="meter-fill" style="left:${Math.min(zPct, vPct).toFixed(1)}%;width:${Math.max(1.2, Math.abs(vPct - zPct)).toFixed(1)}%;background:${fill}"></div>
+        </div>
+        <div class="meter-axis meter-axis-rel">
+          <span>${fmtSigned(minV, 2)}</span>
+          <span class="axis-zero" style="left:${zPct.toFixed(1)}%">0</span>
+          <span>${fmtSigned(maxV, 2)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFixes() {
     const groups = [
-      { label: "Who sits on the panel", key: "Who sits", cls: "" },
-      { label: "What reviewers read", key: "What they read", cls: "g-amber" },
-      { label: "How reviewers interact", key: "How they interact", cls: "g-err" },
-      { label: "Who decides", key: "Who decides", cls: "g-human" },
+      { label: "Who sits on the panel", cls: "" },
+      { label: "What reviewers read", cls: "g-amber" },
+      { label: "How reviewers interact", cls: "g-err" },
+      { label: "Who decides", cls: "g-human" },
     ];
     $("#remedy-selector").innerHTML = groups
       .map(
@@ -1316,12 +980,12 @@
       <div>
         <div class="lab-group-label ${g.cls}">${esc(g.label)}</div>
         <div class="lab-radio-list">
-          ${REMEDY_DEFS.filter((r) => r.group === g.key)
+          ${FIXES.filter((f) => f.group === g.label)
             .map(
-              (r) =>
-                `<button type="button" role="radio" class="lab-radio" data-rem-id="${r.id}" aria-checked="${
-                  labState.remedy === r.id ? "true" : "false"
-                }"><span class="radio-dot" aria-hidden="true"></span><span>${esc(r.name)}</span></button>`,
+              (f) =>
+                `<button type="button" role="radio" class="lab-radio" data-fix-id="${f.id}" aria-checked="${
+                  activeFix === f.id ? "true" : "false"
+                }"><span class="radio-dot" aria-hidden="true"></span><span>${esc(f.name)}</span></button>`,
             )
             .join("")}
         </div>
@@ -1329,224 +993,83 @@
       )
       .join("");
 
-    $$("[data-rem-id]").forEach((b) =>
+    $$("[data-fix-id]").forEach((b) =>
       b.addEventListener("click", () => {
-        labState.remedy = b.dataset.remId;
-        renderRemedyLab();
+        activeFix = b.dataset.fixId;
+        renderFixes();
       }),
     );
-  }
 
-  function meterSignedHtml(label, val, ci, minV, maxV, higherBetter, fullFixVal = null) {
-    const zeroPct = ((0 - minV) / (maxV - minV)) * 100;
-    const valClamped = Math.max(minV, Math.min(maxV, val));
-    const valPct = ((valClamped - minV) / (maxV - minV)) * 100;
-    const left = Math.min(zeroPct, valPct);
-    const width = Math.max(1.2, Math.abs(valPct - zeroPct));
-    const sig = ci ? ci[0] > 0 || ci[1] < 0 : Math.abs(val) >= 0.015;
-    const isGood = sig && (higherBetter ? val > 0 : val < 0);
-    const isBad = sig && (higherBetter ? val < 0 : val > 0);
-    const cls = isGood ? "good" : isBad ? "bad" : "flat";
-    const fillCol = isGood ? "var(--human)" : isBad ? "var(--err)" : "var(--llm)";
-    const ffPct =
-      fullFixVal !== null
-        ? Math.max(2, Math.min(98, ((fullFixVal - minV) / (maxV - minV)) * 100))
-        : null;
+    const f = FIXES.find((x) => x.id === activeFix) || FIXES[2];
+    let meters = "";
 
-    return `
-      <div class="meter-row">
-        <div class="meter-head">
-          <span>${esc(label)}</span>
-          <span class="meter-val ${cls}">${fmtSigned(val, 2)}${sig ? "*" : ""} ${
-            ci ? `<span class="muted-sm">[${fmtSigned(ci[0], 2)}, ${fmtSigned(ci[1], 2)}]</span>` : ""
-          }</span>
-        </div>
-        <div class="meter-track">
-          <div class="meter-marker plain" style="left:${zeroPct.toFixed(1)}%" title="Baseline (0)"></div>
-          ${
-            ffPct !== null
-              ? `<div class="meter-marker fullfix" style="left:${ffPct.toFixed(1)}%" title="Idealized full fix"></div>`
-              : ""
-          }
-          <div class="meter-fill" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${fillCol}"></div>
-        </div>
-        <div class="meter-axis">
-          <span>${fmtSigned(minV, 2)}</span>
-          <span>0 (baseline)</span>
-          <span>${fmtSigned(maxV, 2)}</span>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderRemedyLab() {
-    renderRemedySelector();
-    $$("#remedy-era-pills button").forEach((b) =>
-      b.setAttribute("aria-pressed", b.dataset.remEra === labState.era ? "true" : "false"),
-    );
-
-    const def = REMEDY_DEFS.find((r) => r.id === labState.remedy) || REMEDY_DEFS[2];
-    const era = labState.era;
-    let metersHtml = "";
-    let kvHtml = "";
-
-    if (def.id === "human_chairs") {
-      const acVenues = D.venues.map((v) => ({ key: v.key, ...D.mechanics[v.key].ac }));
-      const pooled = D.ac_pooled;
-      metersHtml = `
-        <div style="font-size:13px;font-weight:650;color:var(--ink);margin-bottom:2px">
-          All 9 LLM area chairs unanimously wrong (% of papers)
-        </div>
-        <div style="display:grid;gap:9px">
-          ${[...acVenues, { key: "Pooled (6 venues)", ...pooled }]
-            .map((row) => {
-              const pW = Math.min(100, row.panel_wrong * 450);
-              const hW = Math.min(100, row.human_wrong * 450);
-              const isP = row.key.startsWith("Pooled");
-              return `
-              <div style="${isP ? "padding-top:8px;border-top:1px solid var(--rule)" : ""}">
-                <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px">
-                  <strong style="font-weight:${isP ? 700 : 500}">${esc(row.key)}</strong>
-                  <span class="num"><span style="color:var(--err-d)">${(row.panel_wrong * 100).toFixed(1)}% panel</span> → <span style="color:var(--human-d)">${(row.human_wrong * 100).toFixed(1)}% human</span></span>
-                </div>
-                <div style="display:grid;gap:3px">
-                  <div style="height:7px;background:var(--surface);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pW.toFixed(1)}%;background:var(--err)"></div></div>
-                  <div style="height:7px;background:var(--surface);border-radius:4px;overflow:hidden"><div style="height:100%;width:${hW.toFixed(1)}%;background:var(--human)"></div></div>
-                </div>
-              </div>`;
-            })
-            .join("")}
-        </div>
-      `;
-      kvHtml = `
-        <span>Unanimous wrong: <strong>11.2% → 5.8%</strong></span>
-        <span>False accepts (panel): <strong style="color:var(--err-d)">${Math.round(pooled.false_accept_share * 100)}%</strong></span>
-      `;
-    } else if (def.id === "no_discussion") {
-      const grp = era === "2021-22" ? "2021-22" : "2023-25";
-      const d = D.remedies_by_group.discussion[grp];
-      metersHtml = `
-        <div style="font-size:13px;font-weight:650;color:var(--ink)">
-          Benefit of skipping discussion vs. full discussion (${grp})
-        </div>
-        ${meterSignedHtml("Panel error averted (1–10 scale, lower is better)", -d.panel_error.change, [-d.panel_error.ci[1], -d.panel_error.ci[0]], -0.25, 0.25, false)}
-        ${meterSignedHtml("Score correlation preserved (higher is better)", -d.score_corr.change, [-d.score_corr.ci[1], -d.score_corr.ci[0]], -0.1, 0.1, true)}
-        ${meterSignedHtml("Error correlation averted (lower is better)", -d.error_corr.change, [-d.error_corr.ci[1], -d.error_corr.ci[0]], -0.35, 0.35, false)}
-      `;
-      kvHtml = `
-        <span>Spread collapse avoided: <strong>SD ratio 0.49–0.55</strong></span>
-        <span>Err. corr. spike avoided: <strong style="color:var(--human-d)">−0.24 to −0.27</strong></span>
-      `;
-    } else if (era === "pooled" && def.pooledArm) {
-      const p = D.remedies_pooled[def.pooledArm];
-      const plain = D.remedies_pooled.second_look;
-      const fellPct = p.share_fell * 100;
-      const plainFell = plain.share_fell * 100;
+    if (f.kind === "pooled") {
+      const p = D.remedies_pooled[f.pooledArm];
+      const plainFell = D.remedies_pooled.second_look.share_fell * 100;
       const fullFell = D.share_overrated * 100;
-      const fullRankDelta = 1 - p.rank_first;
-      const fullErrDelta = -p.errcorr_first;
-
-      metersHtml = `
+      const fellPct = p.share_fell * 100;
+      meters = `
         <div class="meter-row">
           <div class="meter-head">
-            <span>(a) Papers whose panel score fell <span class="muted-sm">(plain: ${plainFell.toFixed(0)}% · ideal full fix: ${fullFell.toFixed(0)}%)</span></span>
+            <span>Papers whose score fell</span>
             <span class="meter-val ${fellPct > 70 ? "bad" : "flat"}">${fellPct.toFixed(0)}%</span>
           </div>
           <div class="meter-track">
-            <div class="meter-marker plain" style="left:${plainFell.toFixed(1)}%" title="Plain revision (${plainFell.toFixed(0)}%)"></div>
-            <div class="meter-marker fullfix" style="left:${fullFell.toFixed(1)}%" title="Overrated papers / Full fix (${fullFell.toFixed(0)}%)"></div>
+            <div class="meter-marker plain" style="left:${plainFell.toFixed(1)}%"></div>
+            <div class="meter-marker fullfix" style="left:${fullFell.toFixed(1)}%"></div>
             <div class="meter-fill" style="left:0;width:${fellPct.toFixed(1)}%;background:${fellPct > 70 ? "var(--llm)" : "var(--amber)"}"></div>
           </div>
           <div class="meter-axis"><span>0%</span><span>solid = plain (${plainFell.toFixed(0)}%) · dotted = full fix (${fullFell.toFixed(0)}%)</span><span>100%</span></div>
         </div>
-        ${meterSignedHtml("(b) Change in score correlation with human ratings", p.rank_change, p.rank_change_ci, -0.12, 0.38, true, fullRankDelta)}
-        ${meterSignedHtml("(c) Change in pairwise error correlation among LLMs", p.errcorr_change, p.errcorr_change_ci, -0.5, 0.32, false, fullErrDelta)}
+        ${meterSigned("Change in score correlation with humans", p.rank_change, p.rank_change_ci, -0.12, 0.38, true, 1 - p.rank_first)}
+        ${meterSigned("Change in pairwise error correlation among LLMs", p.errcorr_change, p.errcorr_change_ci, -0.5, 0.32, false, -p.errcorr_first)}
       `;
-      kvHtml = `
-        <span>Papers: <strong>${p.n_papers.toLocaleString()}</strong></span>
-        <span>Dotted full-fix target: <strong style="color:var(--err-d)">+${fullRankDelta.toFixed(2)} r · ${fullErrDelta.toFixed(2)} err</strong></span>
+    } else if (f.kind === "group") {
+      const g = D.remedies_by_group[f.groupKey]["2023-25"];
+      meters = `
+        ${meterSigned("Panel error (1–10 scale, lower is better)", g.panel_error.change, g.panel_error.ci, -0.4, 0.2, false)}
+        ${meterSigned("Score correlation with humans (higher is better)", g.score_corr.change, g.score_corr.ci, -0.1, 0.1, true)}
+        ${meterSigned("Pairwise error correlation (lower is better)", g.error_corr.change, g.error_corr.ci, -0.1, 0.2, false)}
+      `;
+    } else if (f.kind === "nodisc") {
+      const d = D.remedies_by_group.discussion["2023-25"];
+      meters = `
+        ${meterSigned("Score correlation preserved vs. discussion", -d.score_corr.change, [-d.score_corr.ci[1], -d.score_corr.ci[0]], -0.1, 0.1, true)}
+        ${meterSigned("Error-correlation surge avoided", -d.error_corr.change, [-d.error_corr.ci[1], -d.error_corr.ci[0]], -0.35, 0.35, false)}
       `;
     } else {
-      const grp = era === "2021-22" ? "2021-22" : "2023-25";
-      const gData = D.remedies_by_group[def.groupKey][grp];
-      const capExtra =
-        def.id === "families"
-          ? D.capability_vs_diversity[grp].top_minus_all
-          : null;
-
-      metersHtml = `
-        <div style="font-size:13px;font-weight:650;color:var(--ink)">
-          Change vs. matched control · ${grp} venues ${era === "pooled" ? "(2023–25 split)" : ""}
+      const pooled = D.ac_pooled;
+      const pctW = (v) => Math.min(100, (v / 0.2) * 100).toFixed(1);
+      meters = `
+        <div class="meter-row">
+          <div class="meter-head"><span>All 9 chairs wrong — Panel reviews</span><span class="meter-val bad">${(pooled.panel_wrong * 100).toFixed(1)}%</span></div>
+          <div class="meter-track"><div class="meter-fill" style="left:0;width:${pctW(pooled.panel_wrong)}%;background:var(--err)"></div></div>
+          <div class="meter-axis"><span>0%</span><span>10%</span><span>20% of papers</span></div>
         </div>
-        ${meterSignedHtml("Panel error (1–10 scale, lower is better)", gData.panel_error.change, gData.panel_error.ci, -0.4, 0.2, false)}
-        ${meterSignedHtml("Decision AUROC (higher is better)", gData.auroc.change, gData.auroc.ci, -0.06, 0.06, true)}
-        ${meterSignedHtml("Score correlation (higher is better)", gData.score_corr.change, gData.score_corr.ci, -0.1, 0.1, true)}
-        ${meterSignedHtml("Pairwise error correlation (lower is better)", gData.error_corr.change, gData.error_corr.ci, -0.1, 0.3, false)}
-      `;
-      kvHtml = capExtra
-        ? `
-        <span>Top 4 strongest vs. all 8 (corr.): <strong>${fmtSigned(capExtra.score_corr.value, 2)}</strong></span>
-        <span>Mean score shift: <strong>${fmtSigned(gData.score_change.change, 2)} pts</strong></span>
-      `
-        : `
-        <span>Mean score shift: <strong>${fmtSigned(gData.score_change.change, 2)} pts</strong></span>
-        <span>Venues in split: <strong>${Object.keys(gData.papers).length}</strong></span>
+        <div class="meter-row">
+          <div class="meter-head"><span>All 9 chairs wrong — Human reviews</span><span class="meter-val good">${(pooled.human_wrong * 100).toFixed(1)}%</span></div>
+          <div class="meter-track"><div class="meter-fill" style="left:0;width:${pctW(pooled.human_wrong)}%;background:var(--human)"></div></div>
+          <div class="meter-axis"><span>0%</span><span>10%</span><span>20% of papers</span></div>
+        </div>
       `;
     }
 
-    const scorePill = def.scorePill || def.scoreText.split(/[ ,]/)[0];
     $("#remedy-stage").innerHTML = `
-      <div class="lab-meters">${metersHtml}</div>
+      <div class="lab-meters">${meters}</div>
       <div class="lab-verdict-box">
         <div class="diag-badges">
-          <strong style="font-size:14.5px;margin-right:4px">${esc(def.name)}</strong>
-          <span class="status-pill ${def.aimStatus}">Aim met: ${esc(def.aimText.split(" ")[0])}</span>
-          <span class="status-pill ${def.scoreStatus}">Scores better: ${esc(scorePill)}</span>
+          <strong style="font-size:14px;margin-right:4px">${esc(f.name)}</strong>
+          <span class="status-pill ${f.aimStatus}">Aim met: ${esc(f.aim)}</span>
+          <span class="status-pill ${f.scoreStatus}">Scores better: ${esc(f.score)}</span>
         </div>
-        <p class="diag-text">${esc(def.diagnosis)}</p>
-        <div class="diag-meta-line">${kvHtml}</div>
+        <p class="diag-text">${esc(f.verdict)}</p>
       </div>
     `;
-
-    // Sync Scorecard Table
-    const rows = REMEDY_DEFS.filter((r) => r.scorecardName);
-    $("#scorecard-body").innerHTML = rows
-      .map((r) => {
-        const active =
-          r.id === labState.remedy ||
-          (r.id === "hidden_scores" &&
-            ["discussion", "hidden_scores", "hidden_verdicts", "independence"].includes(labState.remedy)) ||
-          (r.id === "notes" && labState.remedy === "notes_fresh");
-        const sp = r.scorePill || r.scoreText.split(/[ ,]/)[0];
-        const sr = r.scoreRest !== undefined ? r.scoreRest : r.scoreText.replace(/^\S+[, ]*/, "");
-        return `
-        <tr data-row-rem="${r.id}" class="${active ? "selected" : ""}">
-          <td><strong>${esc(r.scorecardName)}</strong><br/><span class="muted-sm">${esc(r.group)}</span></td>
-          <td>${esc(r.aim)}</td>
-          <td><span class="status-pill ${r.aimStatus}">${esc(r.aimText.split(" ")[0])}</span><span class="muted-sm">${esc(r.aimText.replace(/^\S+\s*/, ""))}</span></td>
-          <td><span class="status-pill ${r.scoreStatus}">${esc(sp)}</span><span class="muted-sm">${esc(sr)}</span></td>
-        </tr>`;
-      })
-      .join("");
-
-    $$("[data-row-rem]").forEach((tr) =>
-      tr.addEventListener("click", () => {
-        labState.remedy = tr.dataset.rowRem;
-        renderRemedyLab();
-      }),
-    );
   }
-
-  $$("#remedy-era-pills button").forEach((b) =>
-    b.addEventListener("click", () => {
-      labState.era = b.dataset.remEra;
-      renderRemedyLab();
-    }),
-  );
-  renderRemedyLab();
+  renderFixes();
 
   /* =========================================================================
-     5. Full-Size Paper Figure Lightbox + BibTeX Copy
+     5. Lightbox & BibTeX Copy
      ========================================================================= */
   const viewer = $("#figure-viewer");
   const viewport = $("#figure-viewport");
@@ -1571,19 +1094,18 @@
   }
 
   function fitFigure() {
-    fittedWidth = Math.min(
-      Math.max(300, viewport.clientWidth - 36),
-      Math.max(240, (viewport.clientHeight - 36) * ratio),
-    );
+    fittedWidth = Math.min(Math.max(300, viewport.clientWidth - 32), Math.max(240, (viewport.clientHeight - 32) * ratio));
   }
 
-  function openFigure(src, title, sourceEl) {
-    if (!viewer || !viewer.showModal) {
-      window.open(src, "_blank", "noopener");
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-figure]");
+    if (!btn) return;
+    if (!viewer?.showModal) {
+      window.open(btn.dataset.figure, "_blank", "noopener");
       return;
     }
-    trigger = sourceEl;
-    $("#figure-viewer-title").textContent = title || "Paper figure";
+    trigger = btn;
+    $("#figure-viewer-title").textContent = btn.dataset.title || "Paper figure";
     figureImage.onload = () => {
       if (figureImage.naturalWidth && figureImage.naturalHeight) {
         ratio = figureImage.naturalWidth / figureImage.naturalHeight;
@@ -1591,18 +1113,12 @@
       fitFigure();
       setScale(window.innerWidth <= 700 ? Math.min(3.5, 960 / fittedWidth) : 1, true);
     };
-    figureImage.src = src;
-    figureImage.alt = title || "Paper figure";
+    figureImage.src = btn.dataset.figure;
+    figureImage.alt = btn.dataset.title || "Paper figure";
     viewer.showModal();
     document.body.classList.add("viewer-open");
     fitFigure();
     setScale(1, true);
-  }
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-figure]");
-    if (!btn) return;
-    openFigure(btn.dataset.figure, btn.dataset.title, btn);
   });
 
   $("#figure-close")?.addEventListener("click", () => viewer.close());
@@ -1615,32 +1131,23 @@
   });
   viewer?.addEventListener("click", (e) => {
     const box = viewer.getBoundingClientRect();
-    if (
-      e.target === viewer &&
-      (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
-    ) {
+    if (e.target === viewer && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) {
       viewer.close();
     }
-  });
-  window.addEventListener("resize", () => {
-    if (!viewer?.open) return;
-    fitFigure();
-    setScale(scale, true);
   });
 
   const copyBtn = $("#copy-bibtex");
   copyBtn?.addEventListener("click", async () => {
-    const text = $("#bibtex").textContent;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText($("#bibtex").textContent);
       copyBtn.textContent = "Copied ✓";
     } catch {
-      const range = document.createRange();
-      range.selectNodeContents($("#bibtex"));
+      const r = document.createRange();
+      r.selectNodeContents($("#bibtex"));
       window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-      copyBtn.textContent = "Selected (Ctrl+C)";
+      window.getSelection().addRange(r);
+      copyBtn.textContent = "Selected";
     }
-    setTimeout(() => (copyBtn.textContent = "Copy BibTeX"), 2000);
+    setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
   });
 })();
