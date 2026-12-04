@@ -70,11 +70,11 @@
     {
       k: "rebuttal",
       title: "Rebuttal",
-      sub: "Models read author replies",
+      sub: "Models read real author replies",
       outcome: "No accuracy gain",
       amber: true,
       caption:
-        "<strong>Rebuttal:</strong> Reading real author responses shifts few scores (8–13%) and <strong>does not improve score accuracy</strong> against human outcomes.",
+        "<strong>Rebuttal:</strong> Reading real author replies to human reviews shifts few scores (8–13%)—and even targeted replies to each LLM's own critique <strong>do not improve score accuracy</strong>.",
     },
     {
       k: "discussion",
@@ -88,11 +88,11 @@
     {
       k: "ac",
       title: "Area chair",
-      sub: "9 LLM chairs decide accept/reject",
+      sub: "9 models evaluated as area chairs",
       outcome: "11.2% all-9 wrong",
       amber: false,
       caption:
-        "<strong>Area chair:</strong> All nine LLM chairs make the <strong>exact same wrong decision on 11.2% of papers</strong> (86% false accepts)—double their error rate on human reviews.",
+        "<strong>Area chair:</strong> Nine models evaluated as alternative area chairs make the <strong>exact same wrong decision on 11.2% of papers</strong> (86% false accepts)—double their error rate on human reviews.",
     },
   ];
 
@@ -211,13 +211,17 @@
     for (let t = Math.ceil(yMin * 10) / 10; t <= yMax + 1e-6; t += 0.1) yTicks.push(Number(t.toFixed(2)));
 
     let eqLine = "";
+    const y8 = sy(b.llm["8"][0]);
     if (b.human_equivalent && b.human_equivalent >= 1 && b.human_equivalent <= 3.05) {
-      const y8 = sy(b.llm["8"][0]);
       const xEq = sx(b.human_equivalent);
       eqLine = `
         <line x1="${xEq.toFixed(1)}" y1="${y8.toFixed(1)}" x2="${sx(8).toFixed(1)}" y2="${y8.toFixed(1)}" stroke="#225780" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.8"/>
         <circle cx="${xEq.toFixed(1)}" cy="${y8.toFixed(1)}" r="3.8" fill="#fff" stroke="#225780" stroke-width="2"/>
-        <text x="${sx(8) - 4}" y="${(y8 - 8).toFixed(1)}" text-anchor="end" font-size="11.5" font-weight="700" fill="#173f5e">≈ ${b.human_equivalent.toFixed(1)} humans</text>
+        <text x="${sx(8) - 4}" y="${(y8 - 8).toFixed(1)}" text-anchor="end" font-size="11.2" font-weight="700" fill="#173f5e">8 LLMs ≈ ${b.human_equivalent.toFixed(1)} humans</text>
+      `;
+    } else if (b.llm["8"][0] > b.human["3"][0]) {
+      eqLine = `
+        <text x="${sx(8) - 4}" y="${(y8 - 9).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#173f5e">8 LLMs above 3-human curve</text>
       `;
     }
 
@@ -248,7 +252,7 @@
         ${humPts
           .map(
             (p) =>
-              `<rect x="${(sx(p.k) - 3.8).toFixed(1)}" y="${(sy(p.v[0]) - 3.8).toFixed(1)}" width="7.6" height="7.6" rx="1.5" fill="#fff" stroke="#1f6e58" stroke-width="2"/>`,
+              `<rect class="k-dot" data-k="${p.k}" x="${(sx(p.k) - (p.k === k ? 4.8 : 3.8)).toFixed(1)}" y="${(sy(p.v[0]) - (p.k === k ? 4.8 : 3.8)).toFixed(1)}" width="${p.k === k ? 9.6 : 7.6}" height="${p.k === k ? 9.6 : 7.6}" rx="1.5" fill="${p.k === k ? "#1f6e58" : "#fff"}" stroke="#1f6e58" stroke-width="2" style="cursor:pointer"/>`,
           )
           .join("")}
         ${llmPts
@@ -268,11 +272,13 @@
     );
 
     const llmK = b.llm[String(k)][0];
+    const compK = Math.min(3, k);
+    const humComp = b.human[String(compK)][0];
     const eraVenues = D.venues.filter((x) => x.era === scaleState.venue).map((x) => D.mechanics[x.key]);
     const hErr = b.errCorr ? b.errCorr.human_pairs[0] : mean(eraVenues.map((x) => x.human_err_corr[0]));
     const lErr = b.errCorr ? b.errCorr.llm_pairs[0] : mean(eraVenues.map((x) => x.llm_err_corr[0]));
     $("#scaling-note").innerHTML =
-      `<strong>k = ${k} LLMs:</strong> <span class="num">r = ${llmK.toFixed(2)}</span> (vs. <span class="num">${b.human["3"][0].toFixed(2)}</span> for 3 humans), with <strong style="color:var(--err-d)">${(lErr / hErr).toFixed(1)}× higher</strong> error correlation (<span class="num">${lErr.toFixed(2)}</span> vs. <span class="num">${hErr.toFixed(2)}</span>).`;
+      `<strong>k = ${k} ${k === 1 ? "LLM" : "LLMs"}:</strong> <span class="num">r = ${llmK.toFixed(2)}</span> (vs. <span class="num">${humComp.toFixed(2)}</span> for ${compK} ${compK === 1 ? "human" : "humans"}), with <strong style="color:var(--err-d)">${(lErr / hErr).toFixed(1)}× higher</strong> error correlation (<span class="num">${lErr.toFixed(2)}</span> vs. <span class="num">${hErr.toFixed(2)}</span>).`;
   }
 
   function renderLeaderboard() {
@@ -420,6 +426,7 @@
     $("#rigor-summary").innerHTML = `
       <div class="bs-big">${Math.round(miss8)}%</div>
       <div class="bs-label">Missed by all 8 LLMs (${esc(v.replace("-", "–"))})</div>
+      <div class="bs-subhead">Among the weaknesses all 8 models missed:</div>
       <div class="rigor-track">
         <div class="rigor-seg-rigor" style="width:${rigor.toFixed(1)}%"></div>
         <div class="rigor-seg-other" style="width:${otherSub.toFixed(1)}%"></div>
@@ -531,8 +538,9 @@
       </svg>
     `;
 
+    const remGain = Math.max(0, ceiling - curR);
     $("#sim-callout").innerHTML =
-      `At <strong>ρ<sub>e</sub> = ${rhoE.toFixed(2)}</strong>, shared error is already <strong>${((rhoE / totalErr) * 100).toFixed(0)}%</strong> of panel error at k = ${k}—adding infinite models gains only <span class="num">+${(ceiling - r8).toFixed(3)}</span>.`;
+      `At <strong>ρ<sub>e</sub> = ${rhoE.toFixed(2)}</strong>, shared error is <strong>${((rhoE / totalErr) * 100).toFixed(0)}%</strong> of panel error at k = ${k} (<span class="num">r = ${curR.toFixed(2)}</span>)—scaling from k = ${k} to ∞ adds only <span class="num">+${remGain.toFixed(3)}</span> (ceiling <span class="num">${ceiling.toFixed(2)}</span>).`;
   }
 
   simKInput?.addEventListener("input", renderCeiling);
@@ -715,7 +723,8 @@
             <div><div class="walk-row-label">${i === 3 ? "9 LLM chairs" : "8 LLMs"}</div>${i === 3 ? c.llmHtml : `<div class="mini-dots">${c.llmHtml}</div>`}</div>
             <p class="walk-note">${esc(c.note)}</p>
             <div class="walk-tag">${esc(c.tag)}</div>
-          </button>`,
+          </button>
+          ${step === i ? `<div class="is-mobile-drawer">${detail}</div>` : ""}`,
           )
           .join("")}
       </div>
@@ -729,7 +738,7 @@
         </div>
         <span>Click any stage for evidence</span>
       </div>
-      ${detail}
+      <div class="is-desktop-drawer">${detail}</div>
     `;
 
     $$("[data-case-step]", host).forEach((b) =>
@@ -858,14 +867,14 @@
       aimStatus: "yes",
       aim: "Yes",
       scoreStatus: "partly",
-      score: "Slightly",
+      score: "Slightly (2021–22)",
       fellPct: P.notes.share_fell * 100,
       rankText: `${fmtSigned(P.notes.rank_change)}${sig(P.notes.rank_change_ci, P.notes.rank_change) ? "*" : ""}`,
       rankCls: clsSigned(P.notes.rank_change, P.notes.rank_change_ci, true),
       errText: `${fmtSigned(P.notes.errcorr_change)}${sig(P.notes.errcorr_change_ci, P.notes.errcorr_change) ? "*" : ""}`,
       errCls: clsSigned(P.notes.errcorr_change, P.notes.errcorr_change_ci, false),
       verdict:
-        "Reviewers genuinely add the missed flaws into their written critiques (56–66%), yet numerical score accuracy stays completely flat.",
+        "Reviewers genuinely add 56–66% of missed flaws into their critiques and slightly reduce 2021–22 panel error (−0.04) and AUROC (+0.01), yet pooled score correlation stays flat (0.00) with no 2023–25 gain.",
     },
     {
       id: "discussion",
@@ -925,22 +934,18 @@
     },
     {
       id: "human_chairs",
+      isDecision: true,
       lever: "Who decides",
       leverCls: "t-human",
       name: "Give chairs human reviews",
-      baseline: "Pooled 2021–25 · 9 LLM area chairs",
+      baseline: "Pooled 2021–25 · 9 models as area chairs",
       aimStatus: "partly",
       aim: "Partly",
       scoreStatus: "na",
-      score: "N/A",
-      fellPct: null,
-      fellNote: "11.2% → 5.8% all-9 wrong",
-      rankText: "—",
-      rankCls: "flat",
-      errText: "−5.4 pp",
-      errCls: "good",
+      score: "N/A (decisions)",
+      decisionMetric: "All-9 wrong decisions: 11.2% → 5.8% (−5.4 pp)",
       verdict:
-        "Cuts unanimous 9-chair decision errors roughly in half (11.2% → 5.8%), yet all nine LLM chairs still err together on 2–13% of papers.",
+        "Cuts unanimous 9-chair decision errors roughly in half (11.2% → 5.8% pooled), yet all nine LLM chairs still err together on 2–13% of papers.",
     },
   ];
 
@@ -950,6 +955,14 @@
     const host = $("#remedy-matrix");
     if (!host) return;
     const cur = ROWS.find((r) => r.id === activeRow) || ROWS[0];
+    const drawerHtml = `
+      <div class="row-drawer" aria-live="polite">
+        <div class="drawer-head">
+          <strong>${esc(cur.name)}</strong>
+          <span class="drawer-scope">${esc(cur.baseline)}</span>
+        </div>
+        <p class="diag-text">${esc(cur.verdict)}</p>
+      </div>`;
 
     host.innerHTML = `
       <div class="matrix-legend">
@@ -972,16 +985,32 @@
       <div class="matrix-rows">
         ${ROWS.map((r) => {
           const isOver = r.fellPct !== null && r.fellPct > overPct;
-          const fellHtml =
-            r.fellPct !== null
-              ? `
-              <div class="fell-track" title="${r.fellPct.toFixed(0)}% of papers dropped (plain ${plainPct.toFixed(0)}%, overrated ${overPct.toFixed(0)}%)">
-                <div class="fell-mark plain" style="left:${plainPct.toFixed(1)}%"></div>
-                <div class="fell-mark over" style="left:${overPct.toFixed(1)}%"></div>
-                <div class="fell-fill" style="width:${r.fellPct.toFixed(1)}%;background:${isOver ? "var(--err)" : "var(--amber)"}"></div>
-              </div>
-              <span class="fell-num ${isOver ? "is-over" : ""}">${r.fellPct.toFixed(0)}%${isOver ? " (blanket)" : ""}</span>`
-              : `<span class="fell-num" style="color:var(--muted)">${esc(r.fellNote)}</span>`;
+          const rightCols = r.isDecision
+            ? `<div class="decision-span-cell">
+                 <span class="mob-k">Decision-error outcome</span>
+                 <span class="decision-pill">${esc(r.decisionMetric)}</span>
+               </div>`
+            : `<div class="fell-cell">
+                 <span class="mob-k">% Papers fell</span>
+                 ${
+                   r.fellPct !== null
+                     ? `<div class="fell-track" title="${r.fellPct.toFixed(0)}% of papers dropped (plain ${plainPct.toFixed(0)}%, overrated ${overPct.toFixed(0)}%)">
+                          <div class="fell-mark plain" style="left:${plainPct.toFixed(1)}%"></div>
+                          <div class="fell-mark over" style="left:${overPct.toFixed(1)}%"></div>
+                          <div class="fell-fill" style="width:${r.fellPct.toFixed(1)}%;background:${isOver ? "var(--err)" : "var(--amber)"}"></div>
+                        </div>
+                        <span class="fell-num ${isOver ? "is-over" : ""}">${r.fellPct.toFixed(0)}%${isOver ? " (blanket)" : ""}</span>`
+                     : `<span class="fell-num" style="color:var(--muted)">${esc(r.fellNote)}</span>`
+                 }
+               </div>
+               <div class="num-cell ${r.rankCls}">
+                 <span class="mob-k">Δ Score <span style="text-transform:none">r</span></span>
+                 ${esc(r.rankText)}
+               </div>
+               <div class="num-cell ${r.errCls}">
+                 <span class="mob-k">Δ Error <span style="text-transform:none">ρ<sub>e</sub></span></span>
+                 ${esc(r.errText)}
+               </div>`;
 
           return `
             <button type="button" class="m-row ${r.isRef ? "is-ref" : ""}" data-row="${r.id}" aria-pressed="${r.id === activeRow ? "true" : "false"}">
@@ -998,29 +1027,13 @@
                 <span class="mob-k">Scores better?</span>
                 <span class="status-pill ${r.scoreStatus}">${esc(r.score)}</span>
               </div>
-              <div class="fell-cell">
-                <span class="mob-k">% Papers fell</span>
-                ${fellHtml}
-              </div>
-              <div class="num-cell ${r.rankCls}">
-                <span class="mob-k">Δ Score <span style="text-transform:none">r</span></span>
-                ${esc(r.rankText)}
-              </div>
-              <div class="num-cell ${r.errCls}">
-                <span class="mob-k">Δ Error <span style="text-transform:none">ρ<sub>e</sub></span></span>
-                ${esc(r.errText)}
-              </div>
-            </button>`;
+              ${rightCols}
+            </button>
+            ${r.id === activeRow ? `<div class="is-mobile-drawer">${drawerHtml}</div>` : ""}`;
         }).join("")}
       </div>
 
-      <div class="row-drawer" aria-live="polite">
-        <div class="drawer-head">
-          <strong>${esc(cur.name)}</strong>
-          <span class="drawer-scope">${esc(cur.baseline)}</span>
-        </div>
-        <p class="diag-text">${esc(cur.verdict)}</p>
-      </div>
+      <div class="is-desktop-drawer">${drawerHtml}</div>
     `;
 
     $$("[data-row]", host).forEach((b) =>

@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=1ed4ab8c" />
+    <link rel="stylesheet" href="project.css?v=1ca66b65" />
     <script src="data.js?v=db9c2f77" defer></script>
-    <script src="project.js?v=88ef19e1" defer></script>
+    <script src="project.js?v=fe624f10" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -74,10 +74,10 @@
             <span><sup>*</sup>Equal contribution</span>
           </p>
           <p class="hero-summary">
-            Across <strong>1,404 submissions</strong> to six ML venues (2021–2025), panels of
-            <strong>eight LLMs from eight families</strong> miss the same weaknesses and misjudge
-            the same papers—and rebuttal, discussion, and area chairs
-            <strong>fail to self-correct them, instead amplifying shared errors</strong>.
+            Across <strong>1,404 submissions</strong> to six conference editions (2021–2025), panels
+            of <strong>eight LLMs from eight families</strong> miss the same weaknesses and err on
+            the same papers: <strong>rebuttal barely helps, discussion amplifies conformity, and area
+            chairs carry those mistakes into final decisions</strong>.
           </p>
           <div class="hero-actions">
             <!-- Uncomment once arXiv ID is assigned:
@@ -152,14 +152,19 @@
           <p class="sec-kicker">Key Findings</p>
           <h2 id="findings-title">More LLMs improve score accuracy far less than more humans</h2>
           <p>
-            Individual frontier models can match a single human reviewer's score accuracy. Yet
-            combining eight LLMs from eight families reaches only the accuracy of
-            <strong>2.4–3.0 human reviewers</strong>, because models make the same scoring mistakes
-            on the same papers (<strong>2–4× higher error correlation</strong>).
+            Individual frontier models can match a single human reviewer's score accuracy. Yet across
+            the two pooled eras (2023–25 and 2021–22), combining eight LLMs from eight families
+            reaches only the accuracy of <strong>2.4 and 3.0 human reviewers</strong>, because models
+            make the same scoring mistakes on the same papers (<strong>2–4× higher error correlation</strong>).
           </p>
         </div>
 
         <div class="wide">
+          <div class="defs-bar" role="note" aria-label="How errors are measured">
+            <span><strong>Score accuracy:</strong> Pearson r vs. a held-out human rating (1,295 papers with ≥4 human reviews)</span>
+            <span><strong>Error correlation (ρ<sub>e</sub>):</strong> correlation of scoring residuals vs. mean human rating</span>
+            <span><strong>Blind spots / chairs:</strong> vs. human-raised flaws and recorded venue decisions</span>
+          </div>
           <div class="compact-bar">
             <div class="seg seg-compact" id="era-pills" role="group" aria-label="Select venue era">
               <button type="button" aria-pressed="true" data-venue="2023-25">2023–25 Venues</button>
@@ -245,23 +250,27 @@
             </div>
 
             <div id="mech-blindspots">
+              <p class="card-sub" style="margin:0 0 12px">
+                Share of a paper's human-raised weaknesses missed when pooling k reviews. The 4-human curve reaches 0% by construction because those reviews define the reference list.
+              </p>
               <div class="grid-blindspots">
                 <div class="chart-box" id="miss-chart"></div>
                 <div class="blindspot-summary" id="rigor-summary"></div>
               </div>
               <p class="heldout-note">
-                <strong>Held-out human check (ICLR 2022):</strong> at small sizes, 1–3 LLMs match
-                1–3 humans (<span class="num">59%</span> vs. <span class="num">62%</span> missed),
-                yet even <strong>24 LLM reviews</strong> still miss <span class="num">31%</span> of
-                a held-out human's weaknesses.
+                <strong>Held-out human check (ICLR 2022):</strong> against a separate held-out human
+                reviewer, 1–3 LLMs match 1–3 humans (<span class="num">59%</span> vs.
+                <span class="num">62%</span> missed), yet even <strong>24 LLM reviews</strong>
+                (3 runs × 8 models) still miss <span class="num">31%</span> of a held-out human's weaknesses.
               </p>
             </div>
 
             <div id="mech-ceiling" hidden>
               <div class="sandbox-top">
                 <p class="card-sub" style="margin:0">
-                  Averaging cancels independent noise, leaving shared error fixed
-                  (<code class="inline-eq">Var(ē<sub>k</sub>) = C + (V−C)/k</code>)—capping panel accuracy as you add models.
+                  <strong>Theoretical illustration (vs. mean human rating):</strong> averaging cancels
+                  independent noise, leaving shared error fixed
+                  (<code class="inline-eq">Var(ē<sub>k</sub>) = C + (V−C)/k</code>).
                 </p>
                 <div class="preset-btns">
                   <button class="chip-btn" type="button" data-sim-preset="human"><span>Humans (ρ<sub>e</sub>=0.19)</span></button>
@@ -329,7 +338,7 @@
       <section id="fixes" class="section" aria-labelledby="remedies-title">
         <div class="col">
           <p class="sec-kicker">Tested Fixes</p>
-          <h2 id="remedies-title">Intuitive fixes change the text, not the scores</h2>
+          <h2 id="remedies-title">Fixes change the critiques, not scoring accuracy</h2>
           <p>
             Panels initially overrate <strong>64% of papers</strong>. Across six tested fixes,
             models readily update their written critiques, yet scores either drop indiscriminately
