@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=20a51dce" />
+    <link rel="stylesheet" href="project.css?v=1ed4ab8c" />
     <script src="data.js?v=db9c2f77" defer></script>
-    <script src="project.js?v=82f7440f" defer></script>
+    <script src="project.js?v=88ef19e1" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -76,7 +76,8 @@
           <p class="hero-summary">
             Across <strong>1,404 submissions</strong> to six ML venues (2021–2025), panels of
             <strong>eight LLMs from eight families</strong> miss the same weaknesses and misjudge
-            the same papers—and rebuttal, discussion, and area chairs do not fix them.
+            the same papers—and rebuttal, discussion, and area chairs
+            <strong>fail to self-correct them, instead amplifying shared errors</strong>.
           </p>
           <div class="hero-actions">
             <!-- Uncomment once arXiv ID is assigned:
@@ -149,7 +150,7 @@
       <section id="findings" class="section" aria-labelledby="findings-title">
         <div class="col">
           <p class="sec-kicker">Key Findings</p>
-          <h2 id="findings-title">Adding more LLMs helps far less than adding humans</h2>
+          <h2 id="findings-title">More LLMs improve score accuracy far less than more humans</h2>
           <p>
             Individual frontier models can match a single human reviewer's score accuracy. Yet
             combining eight LLMs from eight families reaches only the accuracy of
@@ -438,15 +439,6 @@
             </a>
           </div>
 
-          <div class="fig-strip">
-            <span class="muted-sm">Paper figures:</span>
-            <button class="chip-btn" type="button" data-figure="figures/scaling.svg" data-title="Fig. 1 — Scaling LLMs vs. humans">Fig. 1 ⤢</button>
-            <button class="chip-btn" type="button" data-figure="figures/pipeline.svg" data-title="Fig. 2 — Four review stages">Fig. 2 ⤢</button>
-            <button class="chip-btn" type="button" data-figure="figures/case-study.svg" data-title="Fig. 3 — ICLR 2022 case study">Fig. 3 ⤢</button>
-            <button class="chip-btn" type="button" data-figure="figures/missed-weaknesses.svg" data-title="Fig. 4 — Missed weaknesses">Fig. 4 ⤢</button>
-            <button class="chip-btn" type="button" data-figure="figures/remedy-effects.svg" data-title="Fig. 5 — Remedy effects">Fig. 5 ⤢</button>
-          </div>
-
           <div id="citation" class="citation-wrap">
             <div class="citation-head">
               <h3>BibTeX</h3>
@@ -461,28 +453,6 @@
         </div>
       </section>
     </main>
-
-    <!-- Full-size SVG figure lightbox -->
-    <dialog
-      id="figure-viewer"
-      aria-labelledby="figure-viewer-title"
-      aria-describedby="figure-viewer-help"
-    >
-      <div class="viewer-heading">
-        <h2 id="figure-viewer-title">Paper figure</h2>
-        <button id="figure-close" type="button" autofocus>Close ×</button>
-      </div>
-      <div class="viewer-toolbar" aria-label="Figure zoom controls">
-        <button id="figure-smaller" type="button" aria-label="Zoom out">−</button>
-        <output id="figure-scale" class="num" aria-live="polite">100%</output>
-        <button id="figure-larger" type="button" aria-label="Zoom in">+</button>
-        <button id="figure-fit" type="button">Fit</button>
-      </div>
-      <div id="figure-viewport" tabindex="0" role="region" aria-label="Enlarged figure">
-        <img id="figure-image" alt="" />
-      </div>
-      <p id="figure-viewer-help">Use + and − to zoom; scroll to pan.</p>
-    </dialog>
 
     <footer class="site-footer">
       <div class="col footer-inner">

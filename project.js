@@ -65,7 +65,7 @@
       outcome: "Miss 33–47% of flaws",
       amber: false,
       caption:
-        "<strong>Independent review:</strong> Eight models from eight families share the same blind spots and make 2–4× more correlated scoring mistakes than humans.",
+        "<strong>Independent review:</strong> Eight models from eight families <strong>share the same blind spots</strong> (missing 33–47% of flaws) and make <strong>2–4× more correlated scoring mistakes</strong> than humans.",
     },
     {
       k: "rebuttal",
@@ -74,7 +74,7 @@
       outcome: "No accuracy gain",
       amber: true,
       caption:
-        "<strong>Rebuttal:</strong> Reading OpenReview author responses shifts few scores (8–13%) and does not improve accuracy against human outcomes.",
+        "<strong>Rebuttal:</strong> Reading real author responses shifts few scores (8–13%) and <strong>does not improve score accuracy</strong> against human outcomes.",
     },
     {
       k: "discussion",
@@ -83,7 +83,7 @@
       outcome: "Conformity, not correction",
       amber: false,
       caption:
-        "<strong>Discussion:</strong> Seeing peers' reviews halves score disagreement and pushes models to amplify shared errors (+0.23 to +0.29 error correlation).",
+        "<strong>Discussion:</strong> Seeing peers' reviews <strong>halves score disagreement</strong> and <strong>amplifies shared errors</strong> (+0.23 to +0.29 error correlation).",
     },
     {
       k: "ac",
@@ -92,7 +92,7 @@
       outcome: "11.2% all-9 wrong",
       amber: false,
       caption:
-        "<strong>Area chair:</strong> All nine LLM chairs make the exact same wrong decision on 11.2% of papers (86% false accepts)—double their error rate on human reviews.",
+        "<strong>Area chair:</strong> All nine LLM chairs make the <strong>exact same wrong decision on 11.2% of papers</strong> (86% false accepts)—double their error rate on human reviews.",
     },
   ];
 
@@ -193,9 +193,9 @@
     const yMin = Math.max(0.05, Math.floor((Math.min(...vals) - 0.03) * 20) / 20);
     const yMax = Math.min(0.75, Math.ceil((Math.max(...vals) + 0.03) * 20) / 20);
 
-    const W = 460;
-    const H = 242;
-    const m = { t: 14, r: 20, b: 40, l: 42 };
+    const W = 468;
+    const H = 250;
+    const m = { t: 16, r: 20, b: 40, l: 56 };
     const iw = W - m.l - m.r;
     const ih = H - m.t - m.b;
     const sx = (kk) => m.l + ((kk - 1) / 7) * iw;
@@ -221,9 +221,11 @@
       `;
     }
 
-    $("#scaling-subtitle").textContent = `${b.label} (${b.papers} papers) · Click any LLM point`;
+    $("#scaling-subtitle").textContent =
+      `How well the average score of k reviewers predicts a held-out human rating (${b.label}, ${b.papers} papers · click any point)`;
     $("#scaling-chart").innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Committee scaling curve">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Committee scaling curve: correlation with a held-out human rating vs. committee size k">
+        <text transform="translate(13 ${(m.t + ih / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="10.8" fill="#617076">Corr. with held-out human (r)</text>
         ${yTicks
           .map(
             (t) => `
@@ -1031,73 +1033,8 @@
   renderMatrix();
 
   /* =========================================================================
-     5. Lightbox & BibTeX Copy
+     5. BibTeX Copy
      ========================================================================= */
-  const viewer = $("#figure-viewer");
-  const viewport = $("#figure-viewport");
-  const figureImage = $("#figure-image");
-  let trigger = null;
-  let ratio = 1.6;
-  let fittedWidth = 800;
-  let scale = 1;
-
-  function setScale(next, resetPos = false) {
-    const prevW = figureImage.getBoundingClientRect().width || fittedWidth;
-    const cx = (viewport.scrollLeft + viewport.clientWidth / 2) / prevW;
-    const cy = (viewport.scrollTop + viewport.clientHeight / 2) / (prevW / ratio);
-    scale = Math.max(0.5, Math.min(4, next));
-    const width = fittedWidth * scale;
-    figureImage.style.width = `${width}px`;
-    $("#figure-scale").value = `${Math.round(scale * 100)}%`;
-    $("#figure-smaller").disabled = scale <= 0.5;
-    $("#figure-larger").disabled = scale >= 4;
-    viewport.scrollLeft = resetPos ? 0 : cx * width - viewport.clientWidth / 2;
-    viewport.scrollTop = resetPos ? 0 : (cy * width) / ratio - viewport.clientHeight / 2;
-  }
-
-  function fitFigure() {
-    fittedWidth = Math.min(Math.max(300, viewport.clientWidth - 32), Math.max(240, (viewport.clientHeight - 32) * ratio));
-  }
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-figure]");
-    if (!btn) return;
-    if (!viewer?.showModal) {
-      window.open(btn.dataset.figure, "_blank", "noopener");
-      return;
-    }
-    trigger = btn;
-    $("#figure-viewer-title").textContent = btn.dataset.title || "Paper figure";
-    figureImage.onload = () => {
-      if (figureImage.naturalWidth && figureImage.naturalHeight) {
-        ratio = figureImage.naturalWidth / figureImage.naturalHeight;
-      }
-      fitFigure();
-      setScale(window.innerWidth <= 700 ? Math.min(3.5, 960 / fittedWidth) : 1, true);
-    };
-    figureImage.src = btn.dataset.figure;
-    figureImage.alt = btn.dataset.title || "Paper figure";
-    viewer.showModal();
-    document.body.classList.add("viewer-open");
-    fitFigure();
-    setScale(1, true);
-  });
-
-  $("#figure-close")?.addEventListener("click", () => viewer.close());
-  $("#figure-smaller")?.addEventListener("click", () => setScale(scale / 1.35));
-  $("#figure-larger")?.addEventListener("click", () => setScale(scale * 1.35));
-  $("#figure-fit")?.addEventListener("click", () => setScale(1, true));
-  viewer?.addEventListener("close", () => {
-    document.body.classList.remove("viewer-open");
-    trigger?.focus({ preventScroll: true });
-  });
-  viewer?.addEventListener("click", (e) => {
-    const box = viewer.getBoundingClientRect();
-    if (e.target === viewer && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) {
-      viewer.close();
-    }
-  });
-
   const copyBtn = $("#copy-bibtex");
   copyBtn?.addEventListener("click", async () => {
     try {
