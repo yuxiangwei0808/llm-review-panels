@@ -625,9 +625,9 @@
       },
       {
         title: "Rebuttal",
-        humanHtml: `<span class="unchanged-pill">Unchanged · R2 keeps 3</span>`,
-        llmHtml: `<span class="unchanged-pill is-llm">0 / 8 changed score</span>`,
-        note: "Human Reviewer 2 replies and keeps a 3; none of the eight LLMs moves.",
+        humanHtml: `<span class="unchanged-pill">R2 keeps 3</span>`,
+        llmHtml: `<span class="unchanged-pill is-llm">All 8 unchanged</span>`,
+        note: "Reviewer 2 kept a score of 3 after replying; all eight LLM scores stayed the same.",
         tag: "0 / 8 moved",
       },
       {
@@ -875,7 +875,7 @@
       errText: `${fmtSigned(P.notes.errcorr_change)}${sig(P.notes.errcorr_change_ci, P.notes.errcorr_change) ? "*" : ""}`,
       errCls: clsSigned(P.notes.errcorr_change, P.notes.errcorr_change_ci, false),
       verdict:
-        "Reviewers genuinely add 56–66% of missed flaws into their critiques and slightly reduce 2021–22 panel error (−0.04) and raise AUROC (+0.01), yet pooled score correlation stays flat (0.00) with no 2023–25 gain.",
+        "Reviewers genuinely add 56–66% of missed flaws into their critiques and slightly reduce 2021–22 panel error (−0.04) and raise AUROC (+0.01), yet pooled score correlation barely changed (Δr = 0.00) with no 2023–25 gain.",
     },
     {
       id: "discussion",

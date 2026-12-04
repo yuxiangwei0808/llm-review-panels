@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=2a779679" />
+    <link rel="stylesheet" href="project.css?v=74b4a5c8" />
     <script src="data.js?v=db9c2f77" defer></script>
-    <script src="project.js?v=9b941a06" defer></script>
+    <script src="project.js?v=d9abceeb" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -181,10 +181,10 @@
                 <option value="ICML 2025">ICML 2025</option>
               </select>
             </label>
-            <span class="venue-bar-note">
-              Per venue: 8 LLMs beat 3 humans on 4/6, yet gain less than +2 humans on 5/6.
-            </span>
           </div>
+          <p class="venue-bar-note">
+            Eight LLMs outscored three humans in 4 of 6 editions, but adding two humans improved agreement more than adding seven LLMs in 5 of 6.
+          </p>
 
           <div class="grid-2">
             <!-- Left: Scaling Curve -->
@@ -377,8 +377,8 @@
               <h3>Use roles and notes for critiques, not scores</h3>
               <p>
                 Models incorporate <span class="num">56–66%</span> of supplied missed weaknesses
-                into their text (and roles trim blind spots), yet pooled score correlation stays
-                flat (<span class="num">0.00</span>).
+                into their critiques (and roles trim blind spots), yet pooled score accuracy barely
+                changed (<span class="num">Δr = 0.00</span>).
               </p>
             </article>
 
