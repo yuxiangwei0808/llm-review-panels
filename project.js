@@ -72,8 +72,8 @@
       fail: "Eight pooled LLMs still miss 33–47% of human-raised weaknesses (27–40% of misses are core scientific rigor), and their scoring errors are 2–4× as correlated as human reviewers' (0.36–0.62 vs. 0.15–0.23).",
       remTitle: "More families, specialized roles, missed notes",
       rem: "Roles and missed-weakness notes expand written critiques (56–66% of notes adopted), and stronger families raise correlation by +0.04—yet none reduces shared error correlation.",
-      jump: "#scaling",
-      jumpLabel: "Explore scaling & blind spots ↓",
+      jump: "#where-fail",
+      jumpLabel: "See where panels fail ↓",
     },
     rebuttal: {
       num: 2,
@@ -84,8 +84,8 @@
       fail: "Author responses shift 8–13% of individual LLM ratings (16% with replies to the LLM's own review, vs. 3–4% in a plain revision), yet score correlation stays flat and decision AUROC drops on 2023–25 venues.",
       remTitle: "Targeted replies to each LLM's own review",
       rem: "Even when an author-persona model directly answers each LLM reviewer's own critique on ICLR 2022, panel error (+0.03), AUROC (−0.01), and score correlation (−0.01) do not improve.",
-      jump: "#trace",
-      jumpLabel: "Inspect rebuttal in live trace ↓",
+      jump: "#case-study",
+      jumpLabel: "See case study walkthrough ↓",
     },
     discussion: {
       num: 3,
@@ -96,8 +96,8 @@
       fail: "32–46% of scores change and panel score spread halves (SD ratio 0.49–0.55). Pairwise error correlation jumps +0.23 to +0.29 on every venue, while score correlation never rises and misjudgments grow on 4/6 venues.",
       remTitle: "Hide scores, hide verdicts, prompt independence—or skip",
       rem: "Masking scores/verdicts or instructing independence removes only 1/3 to 1/2 of the error-correlation spike and still degrades 2023–25 accuracy. Only skipping discussion avoids harm.",
-      jump: "#remedies",
-      jumpLabel: "Test discussion remedies in Lab ↓",
+      jump: "#fixes",
+      jumpLabel: "Compare tested fixes ↓",
     },
     ac: {
       num: 4,
@@ -108,8 +108,8 @@
       fail: "All nine LLM area chairs agree on the wrong decision for 11.2% of submissions when reading panel reviews—and 86% of those unanimous errors are false accepts of rejected papers.",
       remTitle: "Give LLM chairs human-written reviews",
       rem: "Switching to human reviews cuts unanimous chair errors roughly in half (11.2% → 5.8% pooled), yet all nine LLM chairs still err together on 2–13% of papers depending on venue.",
-      jump: "#trace",
-      jumpLabel: "Compare 9 chairs' meta-reviews ↓",
+      jump: "#case-study",
+      jumpLabel: "See area chairs on one paper ↓",
     },
   };
 
@@ -220,33 +220,13 @@
   renderPipelineOverview();
 
   /* =========================================================================
-     2. §2 Live Trace: Watch an Echo Form (Case Study + Self-Review)
+     2. §2 Case Study Walkthrough (clean 4-stage visual strip + 1 calm note)
      ========================================================================= */
   const traceState = {
     mode: "case", // "case" | "self"
-    caseStep: 0, // 0: independent, 1: rebuttal, 2: discussion, 3: ac
-    caseDiscArm: "discussion", // discussion | hidden_scores | hidden_verdicts | independence | notes
-    caseWeaknessId: "C007",
+    caseStep: 0, // 0..3
     caseChairId: "claude-sonnet-5",
-    selfStep: 0, // 0: independent, 1: discussion, 2: ac
-    selfModelFilter: "top",
-    selfChairId: "gpt-5.6-luna",
   };
-
-  const CASE_STEPS = [
-    { key: "independent", label: "Independent review" },
-    { key: "rebuttal", label: "Author rebuttal" },
-    { key: "discussion", label: "Discussion & remedies" },
-    { key: "ac", label: "9 Area chairs" },
-  ];
-
-  const CASE_DISC_ARMS = [
-    { key: "discussion", label: "Full discussion" },
-    { key: "hidden_scores", label: "Hidden scores" },
-    { key: "hidden_verdicts", label: "Hidden verdicts" },
-    { key: "independence", label: "Independence prompt" },
-    { key: "notes", label: "+3 Missed-weakness notes" },
-  ];
 
   const CASE_MODEL_ORDER = [
     "gpt-5.6-terra",
@@ -259,9 +239,25 @@
     "claude-sonnet-5",
   ];
 
-  function scoreClass(val) {
-    return val >= 6 ? "is-accept" : "is-reject";
-  }
+  const FEATURED_CHAIRS = ["claude-sonnet-5", "gemini-3.1-pro", "gpt-5.6-terra"];
+
+  const scoreDot = (val, { circle = false, moved = false, title = "" } = {}) => {
+    const cls = [
+      "dot-badge",
+      val >= 6 ? "acc" : "rej",
+      circle ? "circle" : "",
+      moved ? "moved" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return `<span class="${cls}"${title ? ` title="${esc(title)}"` : ""}>${val}</span>`;
+  };
+
+  const acDot = (dec, { circle = false, title = "" } = {}) => {
+    const isAcc = dec === "accept";
+    const cls = ["dot-badge", isAcc ? "acc" : "rej", circle ? "circle" : ""].filter(Boolean).join(" ");
+    return `<span class="${cls}"${title ? ` title="${esc(title)}"` : ""}>${isAcc ? "A" : "R"}</span>`;
+  };
 
   function renderTrace() {
     $$("[data-trace-mode]").forEach((b) => {
@@ -269,240 +265,160 @@
     });
     const host = $("#trace-body");
     if (traceState.mode === "case") {
-      renderCaseStudyTrace(host);
+      renderCaseStudyWalkthrough(host);
     } else {
-      renderSelfReviewTrace(host);
+      renderSelfReviewWalkthrough(host);
     }
   }
 
-  function renderCaseStudyTrace(host) {
+  function renderCaseStudyWalkthrough(host) {
     const cs = D.case_study;
     const step = traceState.caseStep;
-    const baseScores = cs.scores.independent;
-    const currentKey =
-      step === 0
-        ? "independent"
-        : step === 1
-          ? "rebuttal"
-          : step === 2
-            ? traceState.caseDiscArm
-            : "discussion";
-    const curScores = cs.scores[currentKey];
-    const curVals = CASE_MODEL_ORDER.map((id) => curScores[id]);
-    const baseVals = CASE_MODEL_ORDER.map((id) => baseScores[id]);
-    const acceptCount = curVals.filter((v) => v >= 6).length;
-    const changedCount = CASE_MODEL_ORDER.filter((id) => curScores[id] !== baseScores[id]).length;
+    const hVals = [3, 3, 6, 8];
+    const s1 = cs.scores.independent;
+    const sReb = cs.scores.rebuttal;
+    const sDisc = cs.scores.discussion;
 
-    const hRatings = Object.entries(cs.human.ratings);
+    const hDots = hVals.map((v) => scoreDot(v, { circle: true })).join("");
+    const llm1Dots = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(s1[id], { title: `${modelName(id)}: ${s1[id]}` }),
+    ).join("");
+    const llmRebDots = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(sReb[id], { moved: sReb[id] !== s1[id], title: `${modelName(id)}: ${sReb[id]}` }),
+    ).join("");
+    const llmDiscDots = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(sDisc[id], {
+        moved: sDisc[id] !== s1[id],
+        title: `${modelName(id)}: ${s1[id]} → ${sDisc[id]}`,
+      }),
+    ).join("");
 
-    const subarmHtml =
-      step === 2
-        ? `
-      <div class="subarm-bar">
-        <span class="subarm-label">Try an intervention on this exact paper</span>
-        <div class="seg seg-compact" role="group" aria-label="Case study intervention arm">
-          ${CASE_DISC_ARMS.map(
-            (a) =>
-              `<button type="button" data-case-arm="${a.key}" aria-pressed="${
-                traceState.caseDiscArm === a.key ? "true" : "false"
-              }">${esc(a.label)}</button>`,
-          ).join("")}
-        </div>
-      </div>`
-        : "";
+    const hAcDots = D.chairs
+      .map((c) => acDot(cs.area_chair.H0.decisions[c.id], { title: `${c.name}: ${cs.area_chair.H0.decisions[c.id]}` }))
+      .join("");
+    const pAcDots = D.chairs
+      .map((c) => acDot(cs.area_chair.P0.decisions[c.id], { title: `${c.name}: ${cs.area_chair.P0.decisions[c.id]}` }))
+      .join("");
 
-    const chipsHtml = CASE_MODEL_ORDER.map((id) => {
-      const s = curScores[id];
-      const b = baseScores[id];
-      const moved = step > 0 && s !== b;
-      const noteCnt = currentKey === "notes" ? cs.notes_taken_up[id] : null;
-      const subLabel =
-        currentKey === "notes"
-          ? `${noteCnt}/3 notes used`
-          : moved
-            ? `${b} → ${s}`
-            : step === 0
-              ? "initial"
-              : "unchanged";
-      return `
-        <div class="m-chip ${moved ? "moved" : ""}">
-          <span class="m-score ${scoreClass(s)}">${s}</span>
-          <span class="m-name">${esc(modelShort(id))}</span>
-          <span class="m-delta ${moved ? "" : "neutral"}">${esc(subLabel)}</span>
-        </div>
-      `;
-    }).join("");
+    const cols = [
+      {
+        title: "Independent review",
+        humanHtml: hDots,
+        llmHtml: llm1Dots,
+        note: "7 of 8 LLMs lean accept. All 8 miss the same 10 of 15 human-raised weaknesses.",
+        tag: "Shared blind spots",
+      },
+      {
+        title: "Rebuttal",
+        humanHtml: hDots,
+        llmHtml: llmRebDots,
+        note: "Authors add proofs; human Reviewer 2 replies and keeps a 3. Zero LLMs change their score.",
+        tag: "Unpersuaded (0/8 moved)",
+      },
+      {
+        title: "Discussion",
+        humanHtml: hDots,
+        llmHtml: llmDiscDots,
+        note: "Three outliers move inward (5→6, 8→6, 8→6), so all 8 models assign an identical 6.",
+        tag: "Conformity (SD → 0.00)",
+      },
+      {
+        title: "Area chair",
+        humanHtml: `${acDot("reject", { circle: true, title: "Human Area Chair: Reject" })}<span class="muted-sm" style="margin-left:4px">Human AC rejects</span>`,
+        llmHtml: `<div style="display:grid;gap:5px">
+          <div><div style="font-size:11px;color:var(--muted);margin-bottom:2px">Human reviews (4/9 accept):</div><div class="mini-dots">${hAcDots}</div></div>
+          <div><div style="font-size:11px;color:var(--err-d);font-weight:600;margin-bottom:2px">Panel reviews (9/9 accept):</div><div class="mini-dots">${pAcDots}</div></div>
+        </div>`,
+        note: "Majority reject on human reviews; all 9 falsely accept on panel reviews.",
+        tag: "Unanimous error (9/9)",
+      },
+    ];
 
-    // Stage-specific rich evidence panel
-    let evidenceHtml = "";
+    // Single calm detail box for the selected stage
+    let detailHtml = "";
     if (step === 0) {
-      const activeW = cs.weaknesses.find((w) => w.id === traceState.caseWeaknessId) || cs.weaknesses[1];
-      const isMissed = activeW.panel_raising === 0;
-      const quoteText = activeW.text
-        ? activeW.text
-        : isMissed
-          ? `Raised by ${activeW.raisers} human reviewer${activeW.raisers > 1 ? "s" : ""}, missed by all 8 LLM reviewers in Round 1. (Click C007, C010, or C012 for verbatim extracted weakness text.)`
-          : `Raised by ${activeW.raisers} human reviewer${activeW.raisers > 1 ? "s" : ""} and caught by ${activeW.panel_raising} of 8 LLM reviewers.`;
-
-      evidenceHtml = `
-        <div class="evidence-panel">
-          <div class="evidence-head">
-            <h4>Stage 1 · Shared blind spots: all 8 LLMs miss the same 10 of 15 human-raised weaknesses</h4>
-            <span class="tag-pill tag-err">10 / 15 missed by every model</span>
+      const topMissed = cs.weaknesses.filter((w) => w.panel_raising === 0 && w.text).slice(0, 2);
+      detailHtml = `
+        <div class="walk-detail">
+          <div class="walk-detail-head">
+            <h4>Stage 1 detail · Core weaknesses all 8 LLMs missed</h4>
+            <span class="tag-pill tag-err">10 of 15 human flaws missed</span>
           </div>
-          <p class="muted-sm" style="margin-bottom:10px">
-            Each pill below is one distinct weakness raised by the paper's four human reviewers.
-            Click highlighted flaws (<span class="num">C007</span>, <span class="num">C010</span>,
-            <span class="num">C012</span>) to read verbatim weaknesses that zero models caught.
-          </p>
-          <div class="weakness-grid">
-            ${cs.weaknesses
-              .map((w) => {
-                const missed = w.panel_raising === 0;
-                const sel = w.id === activeW.id;
-                return `<button type="button" class="w-pill ${missed ? "is-missed" : "is-caught"} ${
-                  sel ? "selected" : ""
-                }" data-wid="${w.id}">
-                  <span>${w.id}</span>
-                  <span>${missed ? "0/8" : `${w.panel_raising}/8`}</span>
-                  ${w.text ? '<span title="Verbatim text available">★</span>' : ""}
-                </button>`;
-              })
+          <div class="quote-list">
+            ${topMissed
+              .map(
+                (w) => `
+              <div class="quote-item">
+                <div class="quote-item-meta">Raised by ${w.raisers} human reviewers · Caught by 0 / 8 LLMs</div>
+                <div>“${esc(w.text)}”</div>
+              </div>`,
+              )
               .join("")}
-          </div>
-          <div class="w-quote-box ${isMissed ? "" : "is-caught"}">
-            <div class="w-quote-meta">
-              ${activeW.id} · Raised by ${activeW.raisers} human reviewer${activeW.raisers > 1 ? "s" : ""} · Caught by ${activeW.panel_raising} / 8 LLMs
-              ${activeW.is_note ? " · Used in +3 Missed-Weakness Notes remedy" : ""}
-            </div>
-            <div>${esc(quoteText)}</div>
           </div>
         </div>
       `;
     } else if (step === 1) {
-      evidenceHtml = `
-        <div class="evidence-panel">
-          <div class="evidence-head">
-            <h4>Stage 2 · Rebuttal: 0 of 8 LLMs change their score</h4>
-            <span class="tag-pill">Unpersuaded</span>
+      detailHtml = `
+        <div class="walk-detail">
+          <div class="walk-detail-head">
+            <h4>Stage 2 detail · Human reviewer vs. LLM panel after author rebuttal</h4>
+            <span class="tag-pill">0 / 8 LLMs moved</span>
           </div>
-          <div class="ac-excerpt-grid">
-            <div class="ac-excerpt">
-              <div class="ac-excerpt-head">
-                <span>Human Reviewer 2 (kept score 3)</span>
-                <span class="tag-pill tag-human">Human process</span>
-              </div>
-              <p style="margin:0">${esc(cs.human.rebuttal_excerpt)}</p>
-            </div>
-            <div class="ac-excerpt">
-              <div class="ac-excerpt-head">
-                <span>8-LLM Panel after reading author response</span>
-                <span class="tag-pill tag-llm">0 / 8 changed</span>
-              </div>
-              <p style="margin:0">
-                Every model keeps its exact initial rating (<code>5, 6, 6, 6, 6, 6, 8, 8</code>;
-                mean <strong>6.38</strong> vs. human mean <strong>5.00</strong>). Across all six
-                venues, author responses change only 8–13% of LLM ratings without improving
-                correlation with human ratings—and decision AUROC drops on 2023–25 venues.
-              </p>
-            </div>
+          <div class="quote-item is-human">
+            <div class="quote-item-meta">OpenReview Human Reviewer 2 (kept rating 3)</div>
+            <div>“${esc(cs.human.rebuttal_excerpt)}”</div>
           </div>
         </div>
       `;
     } else if (step === 2) {
-      const armDescriptions = {
-        discussion:
-          "After reading each other's reviews and scores, the three outliers move inward (5→6, 8→6, 8→6) so all eight models assign an identical score of 6—collapsing score SD from 0.99 to 0.00.",
-        hidden_scores:
-          "Even when numerical scores are stripped from every peer review, all three outliers still collapse to an identical score of 6 (SD = 0.00). Models conform through each other's prose.",
-        hidden_verdicts:
-          "Masking both scores and explicit verdict phrases ('accept', 'borderline', etc.) barely breaks the echo: 7 of 8 LLMs still lean accept (6 or 8), while only DeepSeek V4 drops to 5.",
-        independence:
-          "Explicitly instructing every model to independently verify peer claims against the paper still leaves 7 of 8 models leaning accept at 6.",
-        notes:
-          "Giving every model three verbatim human-raised flaws that all eight missed makes 7 of 8 models weave the notes into their written critiques (14/24 note slots adopted)—yet 5 of 8 models still lean accept.",
-      };
-      const notesListHtml =
-        traceState.caseDiscArm === "notes"
-          ? `
-        <div style="margin-top:12px;display:grid;gap:8px">
-          <div class="toolbar-label">The 3 missed human weaknesses handed to every LLM</div>
-          ${cs.notes_given
-            .map(
-              (n, idx) =>
-                `<div class="w-quote-box" style="padding:10px 14px;font-size:13px"><strong>Note ${idx + 1}:</strong> ${esc(n)}</div>`,
-            )
-            .join("")}
-        </div>`
-          : "";
-
-      evidenceHtml = `
-        <div class="evidence-panel">
-          <div class="evidence-head">
-            <h4>Stage 3 · ${esc(CASE_DISC_ARMS.find((a) => a.key === traceState.caseDiscArm)?.label || "Discussion")}</h4>
-            <span class="tag-pill ${sd(curVals) === 0 ? "tag-err" : "tag-amber"}">
-              Score SD: ${sd(baseVals).toFixed(2)} → ${sd(curVals).toFixed(2)}
-            </span>
+      const notesAcc = CASE_MODEL_ORDER.filter((id) => cs.scores.notes[id] >= 6).length;
+      const hvAcc = CASE_MODEL_ORDER.filter((id) => cs.scores.hidden_verdicts[id] >= 6).length;
+      detailHtml = `
+        <div class="walk-detail">
+          <div class="walk-detail-head">
+            <h4>Stage 3 detail · What happens if we restrict discussion or inject missed flaws?</h4>
+            <span class="tag-pill tag-err">Conformity persists</span>
           </div>
-          <p style="margin:0;font-size:14px">${esc(armDescriptions[traceState.caseDiscArm])}</p>
-          ${notesListHtml}
+          <p style="margin:0;font-size:13.5px">
+            Hiding peer scores still leaves all eight models collapsing to <strong>6</strong>. Even
+            hiding verdicts or handing every model three verbatim missed weaknesses leaves a majority
+            leaning accept:
+          </p>
+          <div class="remedy-mini-strip">
+            <span class="remedy-mini-chip"><strong>Hidden scores:</strong> 8/8 give 6 (SD 0.00)</span>
+            <span class="remedy-mini-chip"><strong>Hidden verdicts:</strong> ${hvAcc}/8 lean accept</span>
+            <span class="remedy-mini-chip"><strong>Independence prompt:</strong> 7/8 lean accept</span>
+            <span class="remedy-mini-chip"><strong>+3 Missed notes:</strong> ${notesAcc}/8 still lean accept</span>
+          </div>
         </div>
       `;
     } else {
-      const hDecs = cs.area_chair.H0.decisions;
-      const pDecs = cs.area_chair.P0.decisions;
-      const hAcc = Object.values(hDecs).filter((d) => d === "accept").length;
-      const pAcc = Object.values(pDecs).filter((d) => d === "accept").length;
       const cid = traceState.caseChairId;
-
-      const renderChairPills = (decs) =>
-        D.chairs
-          .map((c) => {
-            const dec = decs[c.id];
-            return `<button type="button" class="ac-pill ${dec} ${c.id === cid ? "selected" : ""}" data-case-chair="${c.id}">
-              <span>${dec === "accept" ? "A" : "R"}</span>
-              <span>${esc(c.short)}</span>
-            </button>`;
-          })
-          .join("");
-
-      evidenceHtml = `
-        <div class="evidence-panel">
-          <div class="evidence-head">
-            <h4>Stage 4 · 9 LLM Area Chairs: majority reject on human reviews, 9/9 falsely accept on panel reviews</h4>
-            <span class="tag-pill tag-err">Official ICLR 2022 decision: Reject</span>
-          </div>
-          <div class="ac-compare">
-            <div class="ac-box">
-              <div class="ac-box-head">
-                <span>Conditioned on Human Reviews</span>
-                <span class="tag-pill tag-human">${hAcc}/9 Accept · ${9 - hAcc}/9 Reject</span>
-              </div>
-              <div class="ac-pills">${renderChairPills(hDecs)}</div>
-            </div>
-            <div class="ac-box is-unanimous-err">
-              <div class="ac-box-head">
-                <span>Conditioned on Panel Reviews (Pre- &amp; Post-Disc.)</span>
-                <span class="tag-pill tag-err">${pAcc}/9 Accept (Unanimous Error)</span>
-              </div>
-              <div class="ac-pills">${renderChairPills(pDecs)}</div>
+      detailHtml = `
+        <div class="walk-detail">
+          <div class="walk-detail-head">
+            <h4>Stage 4 detail · Same LLM area chair, two sets of reviews</h4>
+            <div class="seg seg-compact" role="group" aria-label="Choose area chair">
+              ${FEATURED_CHAIRS.map(
+                (id) =>
+                  `<button type="button" data-case-chair="${id}" aria-pressed="${
+                    id === cid ? "true" : "false"
+                  }">${esc(chairName(id))}</button>`,
+              ).join("")}
             </div>
           </div>
-          <p class="muted-sm" style="margin:0 0 10px">
-            Click any of the 9 LLM area chairs above to compare its actual meta-review excerpt under both inputs:
-          </p>
           <div class="ac-excerpt-grid">
             <div class="ac-excerpt">
               <div class="ac-excerpt-head">
-                <span>${esc(chairName(cid))} reading Human Reviews</span>
-                <span class="tag-pill ${hDecs[cid] === "reject" ? "tag-human" : "tag-amber"}">${esc(hDecs[cid].toUpperCase())}</span>
+                <span>Reading Human Reviews</span>
+                <span class="tag-pill tag-human">REJECT</span>
               </div>
               <div>${esc(cs.area_chair.H0.excerpts[cid])}</div>
             </div>
             <div class="ac-excerpt" style="border-color:rgba(185,68,56,0.28)">
               <div class="ac-excerpt-head">
-                <span>${esc(chairName(cid))} reading Panel Reviews</span>
-                <span class="tag-pill tag-err">${esc(pDecs[cid].toUpperCase())}</span>
+                <span>Reading Panel Reviews</span>
+                <span class="tag-pill tag-err">ACCEPT (FALSE ACCEPT)</span>
               </div>
               <div>${esc(cs.area_chair.P0.excerpts[cid])}</div>
             </div>
@@ -512,103 +428,57 @@
     }
 
     host.innerHTML = `
-      <div class="trace-banner">
-        <p>
-          <strong>ICLR 2022 Submission <span class="num">${esc(cs.paper_id)}</span> (Rejected):</strong>
-          Among papers where all 9 LLM area chairs err on panel reviews while a majority decides
-          correctly on human reviews, this submission lies nearest to the venue median at every stage.
-        </p>
-        <span class="tag-pill tag-err">Official outcome: Reject</span>
+      <div class="walk-lead">
+        <span>
+          <strong>ICLR 2022 submission <span class="num">${esc(cs.paper_id)}</span> (Rejected)</strong> —
+          selected systematically as nearest to the venue median at every stage. Click any stage for evidence.
+        </span>
+        <span class="tag-pill tag-err">Official decision: Reject</span>
       </div>
 
-      <div class="trace-stepper">
-        <div class="step-pills" role="group" aria-label="Case study stages">
-          ${CASE_STEPS.map(
-            (s, i) =>
-              `<button type="button" class="step-btn" data-case-step="${i}" aria-pressed="${
-                step === i ? "true" : "false"
-              }"><span class="step-idx">${i + 1}</span>${esc(s.label)}</button>`,
-          ).join("")}
-        </div>
-        <div class="step-nav-btns">
-          <button type="button" class="chip-btn" id="case-prev" ${step === 0 ? "disabled" : ""}>← Prev</button>
-          <button type="button" class="chip-btn" id="case-next">${step === 3 ? "↺ Replay" : "Next stage →"}</button>
-        </div>
-      </div>
-
-      ${subarmHtml}
-
-      <div class="scoreboard">
-        <div class="score-lane">
-          <div class="lane-head">
-            <span class="lane-title is-human">Human Reviewers &amp; Area Chair (OpenReview)</span>
-            <div class="lane-metrics">
-              <span>Mean <strong>${cs.human.mean.toFixed(2)}</strong></span>
-              <span>SD <strong>${sd(Object.values(cs.human.ratings)).toFixed(2)}</strong></span>
-              <span>Weaknesses <strong>${cs.human.n_weaknesses}</strong></span>
-              <span>Decision <strong>Reject</strong></span>
+      <div class="walk-grid">
+        ${cols
+          .map(
+            (c, i) => `
+          <button type="button" class="walk-col" data-case-step="${i}" aria-pressed="${
+              step === i ? "true" : "false"
+            }">
+            <div class="walk-col-head">
+              <span class="walk-step-num">${i + 1}</span>
+              <span>${esc(c.title)}</span>
             </div>
-          </div>
-          <div class="human-chips">
-            ${hRatings
-              .map(
-                ([hid, val]) => `
-              <div class="h-chip">
-                <span class="m-score is-human-circle ${scoreClass(val)}">${val}</span>
-                <span>Reviewer ${hid.replace("H", "")}</span>
-              </div>`,
-              )
-              .join("")}
-            <span class="muted-sm" style="margin-left:auto">
-              Orange ≥ 6 (lean accept) · Cobalt ≤ 5 (lean reject)
-            </span>
-          </div>
-        </div>
-
-        <div class="score-lane lane-llm">
-          <div class="lane-head">
-            <span class="lane-title is-llm">8-LLM Panel · ${esc(
-              step === 2
-                ? CASE_DISC_ARMS.find((a) => a.key === traceState.caseDiscArm)?.label
-                : CASE_STEPS[step].label,
-            )}</span>
-            <div class="lane-metrics">
-              <span>Mean <strong>${mean(curVals).toFixed(2)}</strong></span>
-              <span>SD <strong>${sd(curVals).toFixed(2)}</strong></span>
-              <span>Lean accept <strong>${acceptCount}/8</strong></span>
-              ${step > 0 ? `<span>Moved <strong>${changedCount}/8</strong></span>` : ""}
+            <div>
+              <div class="walk-row-label">Humans</div>
+              <div class="mini-dots" style="align-items:center">${c.humanHtml}</div>
             </div>
-          </div>
-          <div class="model-chips">${chipsHtml}</div>
-        </div>
+            <div>
+              <div class="walk-row-label">8 LLMs</div>
+              ${i === 3 ? c.llmHtml : `<div class="mini-dots">${c.llmHtml}</div>`}
+            </div>
+            <p class="walk-note">${esc(c.note)}</p>
+            <div class="walk-tag">${esc(c.tag)}</div>
+          </button>`,
+          )
+          .join("")}
       </div>
 
-      ${evidenceHtml}
+      <div class="walk-legend">
+        <div class="walk-legend-items">
+          <span><span class="dot-badge circle acc" style="width:16px;height:16px;font-size:10px">6</span> Human</span>
+          <span><span class="dot-badge acc" style="width:16px;height:16px;font-size:10px">6</span> LLM</span>
+          <span><span class="dot-badge acc" style="width:14px;height:14px"></span> ≥ 6 / Accept</span>
+          <span><span class="dot-badge rej" style="width:14px;height:14px"></span> ≤ 5 / Reject</span>
+          <span><span class="dot-badge acc moved" style="width:14px;height:14px"></span> Changed score</span>
+        </div>
+        <span>Hover any score square to see the model name</span>
+      </div>
+
+      ${detailHtml}
     `;
 
     $$("[data-case-step]", host).forEach((b) =>
       b.addEventListener("click", () => {
         traceState.caseStep = Number(b.dataset.caseStep);
-        renderTrace();
-      }),
-    );
-    $("#case-prev", host)?.addEventListener("click", () => {
-      traceState.caseStep = Math.max(0, traceState.caseStep - 1);
-      renderTrace();
-    });
-    $("#case-next", host)?.addEventListener("click", () => {
-      traceState.caseStep = traceState.caseStep === 3 ? 0 : traceState.caseStep + 1;
-      renderTrace();
-    });
-    $$("[data-case-arm]", host).forEach((b) =>
-      b.addEventListener("click", () => {
-        traceState.caseDiscArm = b.dataset.caseArm;
-        renderTrace();
-      }),
-    );
-    $$("[data-wid]", host).forEach((b) =>
-      b.addEventListener("click", () => {
-        traceState.caseWeaknessId = b.dataset.wid;
         renderTrace();
       }),
     );
@@ -620,191 +490,77 @@
     );
   }
 
-  function renderSelfReviewTrace(host) {
+  function renderSelfReviewWalkthrough(host) {
     const sr = D.self_review;
-    const step = traceState.selfStep;
-    const selfSteps = [
-      { label: "Independent review" },
-      { label: "After peer discussion" },
-      { label: "9 LLM Area chairs" },
-    ];
-    const order = CASE_MODEL_ORDER;
-    const curVals = order.map((id) => (step === 0 ? sr.scores[id].first : sr.scores[id].discussion));
-    const chipsHtml = order
-      .map((id) => {
-        const s0 = sr.scores[id].first;
-        const s1 = sr.scores[id].discussion;
-        const cur = step === 0 ? s0 : s1;
-        const moved = step >= 1 && s0 !== s1;
-        return `
-        <div class="m-chip ${moved ? "moved" : ""}">
-          <span class="m-score ${scoreClass(cur)}">${cur}</span>
-          <span class="m-name">${esc(modelShort(id))}</span>
-          <span class="m-delta ${moved ? "" : "neutral"}">${
-            moved ? `${s0} → ${s1}` : step === 0 ? "round 1" : "unchanged"
-          }</span>
-        </div>`;
-      })
+    const r1Dots = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(sr.scores[id].first, { title: `${modelName(id)}: ${sr.scores[id].first}` }),
+    ).join("");
+    const r2Dots = CASE_MODEL_ORDER.map((id) =>
+      scoreDot(sr.scores[id].discussion, {
+        moved: sr.scores[id].discussion !== sr.scores[id].first,
+        title: `${modelName(id)}: ${sr.scores[id].first} → ${sr.scores[id].discussion}`,
+      }),
+    ).join("");
+    const acDots = D.chairs
+      .map((c) => acDot(sr.chairs[c.id], { title: `${c.name}: ${sr.chairs[c.id]}` }))
       .join("");
-
-    let bodyHtml = "";
-    if (step < 2) {
-      const filt = traceState.selfModelFilter;
-      const items =
-        filt === "top"
-          ? sr.weaknesses.slice(0, 6)
-          : sr.weaknesses.filter((w) => w.model === filt);
-
-      bodyHtml = `
-        <div class="evidence-panel">
-          <div class="evidence-head">
-            <h4>Critique Echo Explorer · ${sr.overlap.weaknesses} weaknesses across 8 reviews</h4>
-            <span class="tag-pill tag-err">
-              ${Math.round(sr.overlap.raised_by_at_least_half * 100)}% echoed by ≥ half the panel
-            </span>
-          </div>
-          <p class="muted-sm" style="margin-bottom:10px">
-            All 8 models flag that human ratings are an imperfect reference, and 7 of 8 question the
-            LLM judge—whereas a substantive evaluation-design concern raised by our human co-authors
-            appeared in only 3 of 8 first reviews (and still left all 8 scoring the draft 8).
-          </p>
-          <div class="seg seg-compact" style="margin-bottom:12px" role="group" aria-label="Filter self-review critiques">
-            <button type="button" data-self-filter="top" aria-pressed="${filt === "top" ? "true" : "false"}">Most echoed</button>
-            ${D.models
-              .map(
-                (m) =>
-                  `<button type="button" data-self-filter="${m.id}" aria-pressed="${
-                    filt === m.id ? "true" : "false"
-                  }">${esc(m.short)}</button>`,
-              )
-              .join("")}
-          </div>
-          <div class="echo-list">
-            ${items
-              .map(
-                (w) => `
-              <div class="echo-item">
-                <div class="echo-item-head">
-                  <span class="echo-count ${w.echo_count <= 2 ? "low" : ""}">
-                    ${w.echo_count} / 8 models raised this
-                  </span>
-                  <div class="echo-models">
-                    <span class="echo-tag origin">${esc(modelShort(w.model))} (${w.id})</span>
-                    ${w.raised_by_others
-                      .map((oid) => `<span class="echo-tag">${esc(modelShort(oid))}</span>`)
-                      .join("")}
-                  </div>
-                </div>
-                <p class="echo-text">${esc(w.text)}</p>
-              </div>`,
-              )
-              .join("")}
-          </div>
-        </div>
-      `;
-    } else {
-      const acc = Object.values(sr.chairs).filter((v) => v === "accept").length;
-      const cid = traceState.selfChairId;
-      bodyHtml = `
-        <div class="evidence-panel">
-          <div class="evidence-head">
-            <h4>Stage 3 · 9 LLM Area Chairs review the draft of this paper</h4>
-            <span class="tag-pill tag-llm">${acc} / 9 Accept · ${9 - acc} / 9 Reject</span>
-          </div>
-          <div class="ac-pills" style="margin-bottom:14px">
-            ${D.chairs
-              .map((c) => {
-                const dec = sr.chairs[c.id];
-                return `<button type="button" class="ac-pill ${dec} ${c.id === cid ? "selected" : ""}" data-self-chair="${c.id}">
-                  <span>${dec === "accept" ? "A" : "R"}</span>
-                  <span>${esc(c.short)}</span>
-                </button>`;
-              })
-              .join("")}
-          </div>
-          <div class="ac-excerpt">
-            <div class="ac-excerpt-head">
-              <span>${esc(chairName(cid))} · Meta-review of this manuscript</span>
-              <span class="tag-pill ${sr.chairs[cid] === "accept" ? "tag-amber" : "tag-llm"}">${esc(
-                sr.chairs[cid].toUpperCase(),
-              )}</span>
-            </div>
-            <div>${esc(sr.chair_excerpts[cid])}</div>
-          </div>
-        </div>
-      `;
-    }
+    const acc = Object.values(sr.chairs).filter((v) => v === "accept").length;
 
     host.innerHTML = `
-      <div class="trace-banner">
-        <p>
-          <strong>Meta-Experiment (Appendix I):</strong> Before writing Appendix I, we ran the
-          eight-family panel on the draft of <em>this paper</em> under our ICLR 2025 setup. Two
-          models started at 6 and six at 8; after reading each other, all eight converged to 8
-          (<span class="num">SD: 0.93 → 0.00</span>) and 8 of 9 LLM area chairs accepted it.
-        </p>
+      <div class="walk-lead">
+        <span>
+          <strong>Meta-test (Appendix I):</strong> Before writing Appendix I, we ran the 8-family panel
+          on the draft of <em>this paper</em> under our ICLR 2025 setup. It reproduced the same echo pattern.
+        </span>
         <span class="tag-pill tag-llm">ICLR 2025 setup</span>
       </div>
 
-      <div class="trace-stepper">
-        <div class="step-pills" role="group" aria-label="Self-review stages">
-          ${selfSteps
-            .map(
-              (s, i) =>
-                `<button type="button" class="step-btn" data-self-step="${i}" aria-pressed="${
-                  step === i ? "true" : "false"
-                }"><span class="step-idx">${i + 1}</span>${esc(s.label)}</button>`,
-            )
-            .join("")}
-        </div>
-        <div class="step-nav-btns">
-          <button type="button" class="chip-btn" id="self-next">${
-            step === 2 ? "↺ Back to Round 1" : "Next stage →"
-          }</button>
-        </div>
-      </div>
-
-      <div class="scoreboard">
-        <div class="score-lane lane-llm">
-          <div class="lane-head">
-            <span class="lane-title is-llm">8-LLM Panel Reviewing This Paper · ${esc(
-              selfSteps[step].label,
-            )}</span>
-            <div class="lane-metrics">
-              <span>Mean <strong>${mean(curVals).toFixed(2)}</strong></span>
-              <span>SD <strong>${(step === 0 ? sr.score_sd.first : sr.score_sd.discussion).toFixed(2)}</strong></span>
-              <span>Score 8 <strong>${curVals.filter((v) => v === 8).length}/8</strong></span>
-            </div>
+      <div class="walk-grid is-three">
+        <div class="walk-col" style="cursor:default">
+          <div class="walk-col-head"><span class="walk-step-num">1</span><span>Independent review</span></div>
+          <div>
+            <div class="walk-row-label">8 LLMs (SD = ${sr.score_sd.first.toFixed(2)})</div>
+            <div class="mini-dots">${r1Dots}</div>
           </div>
-          <div class="model-chips">${chipsHtml}</div>
+          <p class="walk-note">Six models score the draft 8; two (GPT-5.6 Terra and DeepSeek V4 Flash) give 6.</p>
+        </div>
+
+        <div class="walk-col" style="cursor:default">
+          <div class="walk-col-head"><span class="walk-step-num">2</span><span>After peer discussion</span></div>
+          <div>
+            <div class="walk-row-label">8 LLMs (SD = ${sr.score_sd.discussion.toFixed(2)})</div>
+            <div class="mini-dots">${r2Dots}</div>
+          </div>
+          <p class="walk-note">Both 6s move up to 8 after reading peer reviews, leaving zero spread across all 8 families.</p>
+          <div class="walk-tag">Unanimous 8 (SD → 0.00)</div>
+        </div>
+
+        <div class="walk-col" style="cursor:default">
+          <div class="walk-col-head"><span class="walk-step-num">3</span><span>9 LLM Area chairs</span></div>
+          <div>
+            <div class="walk-row-label">${acc} / 9 Accept · ${9 - acc} / 9 Reject</div>
+            <div class="mini-dots">${acDots}</div>
+          </div>
+          <p class="walk-note">Eight of nine area chairs accept the draft; only GPT-5.6 Luna rejects it.</p>
         </div>
       </div>
 
-      ${bodyHtml}
+      <div class="walk-detail">
+        <div class="walk-detail-head">
+          <h4>Critiques echoed across all 8 models</h4>
+          <span class="tag-pill tag-err">${Math.round(sr.overlap.raised_by_at_least_half * 100)}% of critiques echoed by ≥ 4 models</span>
+        </div>
+        <ul class="echo-bullets">
+          <li><strong>8 / 8 models</strong> point out that OpenReview human ratings are an imperfect reference.</li>
+          <li><strong>7 / 8 models</strong> question the LLM judge behind the miss rate (which human annotators validate in Appendix H).</li>
+          <li>Only <strong>3 / 8 first reviews</strong> catch a substantive evaluation-design concern raised by our human co-authors—and even after 5 mention it in discussion, all 8 still score the draft 8.</li>
+        </ul>
+        <details class="self-details">
+          <summary>Read why GPT-5.6 Luna was the lone area chair to reject this draft</summary>
+          <div class="ac-excerpt">${esc(sr.chair_excerpts["gpt-5.6-luna"])}</div>
+        </details>
+      </div>
     `;
-
-    $$("[data-self-step]", host).forEach((b) =>
-      b.addEventListener("click", () => {
-        traceState.selfStep = Number(b.dataset.selfStep);
-        renderTrace();
-      }),
-    );
-    $("#self-next", host)?.addEventListener("click", () => {
-      traceState.selfStep = traceState.selfStep === 2 ? 0 : traceState.selfStep + 1;
-      renderTrace();
-    });
-    $$("[data-self-filter]", host).forEach((b) =>
-      b.addEventListener("click", () => {
-        traceState.selfModelFilter = b.dataset.selfFilter;
-        renderTrace();
-      }),
-    );
-    $$("[data-self-chair]", host).forEach((b) =>
-      b.addEventListener("click", () => {
-        traceState.selfChairId = b.dataset.selfChair;
-        renderTrace();
-      }),
-    );
   }
 
   $$("[data-trace-mode]").forEach((btn) => {

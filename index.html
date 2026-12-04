@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=32322f05" />
+    <link rel="stylesheet" href="project.css?v=acb2a3d6" />
     <script src="data.js?v=f6cb59f3" defer></script>
-    <script src="project.js?v=b6417165" defer></script>
+    <script src="project.js?v=c0b3a4e9" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -80,8 +80,8 @@
             decision without correcting their shared errors.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#trace">
-              ▶ Explore Live Trace
+            <a class="btn btn-primary" href="#case-study">
+              Walkthrough ↓
             </a>
             <!-- Uncomment once arXiv ID is assigned:
             <a class="btn" href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank" rel="noopener">
@@ -111,7 +111,7 @@
         </div>
       </header>
 
-      <!-- STICKY SECTION NAV (sits cleanly under hero like State-of-Mind) -->
+      <!-- STICKY SECTION NAV -->
       <nav class="topbar" id="topbar" aria-label="Primary navigation">
         <div class="topbar-inner">
           <a class="brand" href="#top" aria-label="LLM Review Panels home">
@@ -120,14 +120,13 @@
           </a>
           <div class="topnav">
             <a href="#overview">Overview</a>
-            <a href="#trace">Live Trace</a>
-            <a href="#scaling">Scaling</a>
-            <a href="#remedies">Remedy Lab</a>
+            <a href="#case-study">Case Study</a>
+            <a href="#where-fail">Where Panels Fail</a>
+            <a href="#fixes">Tested Fixes</a>
             <a href="#guidelines">Guidelines</a>
             <a href="#data">Data</a>
             <a href="#citation">Cite</a>
           </div>
-          <a class="nav-cta" href="#trace">Live Trace →</a>
         </div>
         <div class="read-progress" id="read-progress" aria-hidden="true"></div>
       </nav>
@@ -228,30 +227,29 @@
         </div>
       </section>
 
-      <!-- §2 LIVE TRACE: WATCH AN ECHO FORM (CASE STUDY + SELF-REVIEW) -->
-      <section id="trace" class="section" aria-labelledby="trace-title">
+      <!-- §2 CASE STUDY: CLEAN 4-STAGE WALKTHROUGH + SELF-REVIEW -->
+      <section id="case-study" class="section" aria-labelledby="trace-title">
         <div class="col">
-          <p class="sec-kicker">§2 Live Trace</p>
-          <h2 id="trace-title">Watch an echo form across the review cycle</h2>
+          <p class="sec-kicker">§2 Case Study</p>
+          <h2 id="trace-title">Walkthrough: how shared errors persist on one paper</h2>
           <p>
-            Step through a representative rejected ICLR 2022 submission (nearest to the venue median
-            at every revision stage) to see how shared blind spots compound into unanimous false
-            acceptance—or switch tabs to watch the same panel review
-            <strong>the draft of this paper itself</strong>.
+            To see how these failures unfold in practice, follow one representative rejected ICLR
+            2022 submission from independent review to final decision—or switch tabs to see what
+            happened when the same panel reviewed <strong>the draft of this paper itself</strong>.
           </p>
         </div>
 
         <div class="wide">
           <div class="card trace-card">
             <div class="trace-top">
-              <div class="seg" role="tablist" aria-label="Select trace study">
+              <div class="seg" role="tablist" aria-label="Select example paper">
                 <button
                   type="button"
                   role="tab"
                   aria-pressed="true"
                   data-trace-mode="case"
                 >
-                  ICLR 2022 Case Study (Rejected)
+                  A Rejected ICLR 2022 Paper
                 </button>
                 <button
                   type="button"
@@ -259,7 +257,7 @@
                   aria-pressed="false"
                   data-trace-mode="self"
                 >
-                  Meta: The Panel Reviews This Paper
+                  This Paper Itself (Appendix I)
                 </button>
               </div>
               <button
@@ -277,18 +275,18 @@
         </div>
       </section>
 
-      <!-- §3 SCALING, LEADERBOARD, BLIND SPOTS & CEILING SANDBOX -->
-      <section id="scaling" class="section" aria-labelledby="scaling-title">
+      <!-- §3 WHERE PANELS FAIL: DIMINISHING RETURNS, BLIND SPOTS & CEILING -->
+      <section id="where-fail" class="section" aria-labelledby="scaling-title">
         <div class="col">
-          <p class="sec-kicker">§3 Independent Review &amp; Mechanism</p>
+          <p class="sec-kicker">§3 Where Panels Fail</p>
           <h2 id="scaling-title">
-            Why eight frontier models equal only 2.4–3.0 humans—and why 50 won't escape the wall
+            More LLMs add far less value than more humans
           </h2>
           <p>
             The bottleneck is not individual model quality: top single LLMs match or beat one human
             reviewer's correlation with a held-out human rating. Yet LLM scoring errors are
-            <strong>two to four times as correlated</strong> as human errors, locking even an
-            infinitely large panel below an asymptotic ceiling.
+            <strong>two to four times as correlated</strong> as human errors, so adding more models
+            hits an asymptotic ceiling almost immediately.
           </p>
         </div>
 
@@ -322,7 +320,7 @@
             <div class="card">
               <div class="card-head card-head-nowrap">
                 <div class="card-head-text">
-                  <h3 class="card-title">Committee scaling curve</h3>
+                  <h3 class="card-title">Adding reviewers: LLMs vs. humans</h3>
                   <p class="card-sub" id="scaling-subtitle">
                     Correlation with a held-out human rating as committee size grows
                   </p>
@@ -351,7 +349,7 @@
             <div class="card">
               <div class="card-head card-head-nowrap">
                 <div class="card-head-text">
-                  <h3 class="card-title">Single-reviewer leaderboard</h3>
+                  <h3 class="card-title">Individual accuracy: top LLMs match humans</h3>
                   <p class="card-sub" id="leaderboard-subtitle">
                     Individual model correlation with a held-out human rating vs. 1 human reviewer
                   </p>
@@ -367,7 +365,7 @@
           <div class="card card-mt">
             <div class="card-head card-head-nowrap">
               <div class="card-head-text">
-                <h3 class="card-title">Shared blind spots: eight pooled reviews still miss 33–47% of weaknesses</h3>
+                <h3 class="card-title">Shared blind spots: 33–47% of weaknesses missed</h3>
                 <p class="card-sub">
                   Left: share of human-raised weaknesses absent from all pooled reviews. Right:
                   nearly half of missed flaws are substantive—and 27–40% concern core scientific rigor.
@@ -404,8 +402,8 @@
           <div class="card card-mt sandbox-card">
             <div class="card-head">
               <div class="card-head-text">
-                <p class="sandbox-kicker">Interactive Mechanism · Appendix E</p>
-                <h3 class="card-title">Why adding 50 LLMs still hits a shared-error ceiling</h3>
+                <p class="sandbox-kicker">Why It Happens · Appendix E</p>
+                <h3 class="card-title">Why adding more models hits a ceiling</h3>
                 <p class="card-sub">
                   Averaging shrinks idiosyncratic error <code class="inline-eq">(V − C) / k</code>,
                   but leaves shared error covariance <code class="inline-eq">C</code> intact:
@@ -457,15 +455,15 @@
         </div>
       </section>
 
-      <!-- §4 REMEDY LAB (Clean 2-column State-of-Mind #lab layout) -->
-      <section id="remedies" class="section" aria-labelledby="remedies-title">
+      <!-- §4 TESTED FIXES (Can We Fix It?) -->
+      <section id="fixes" class="section" aria-labelledby="remedies-title">
         <div class="col">
-          <p class="sec-kicker">§4 Remedy Lab</p>
+          <p class="sec-kicker">§4 Can We Fix It?</p>
           <h2 id="remedies-title">
-            Try to fix the panel: remedies change the text, not the shared scoring mistakes
+            Do intuitive fixes help? They change the text, not the scores
           </h2>
           <p>
-            We test six intuitive remedies targeting <em>who</em> sits on the panel, <em>what</em>
+            We test six intuitive fixes targeting <em>who</em> sits on the panel, <em>what</em>
             reviewers read, <em>how</em> they interact, and <em>who</em> decides. Most meet their
             narrow textual aims—and push scores down across 75–86% of papers—yet none restores
             independent judgment while improving scoring accuracy.
@@ -476,9 +474,9 @@
           <div class="card lab-card">
             <div class="card-head card-head-nowrap">
               <div class="card-head-text">
-                <h3 class="card-title">Interactive Remedy Switchboard</h3>
+                <h3 class="card-title">Compare every tested fix</h3>
                 <p class="card-sub">
-                  Select an intervention on the left to inspect its impact against a plain revision and an idealized full fix.
+                  Select an intervention on the left to compare its effect against a plain revision and an idealized full fix.
                 </p>
               </div>
               <div class="lab-head-right">
@@ -777,8 +775,8 @@
         <div class="footer-links">
           <a href="https://github.com/yuxiangwei0808/llm-review-panels" target="_blank" rel="noopener">GitHub</a>
           <a href="https://huggingface.co/datasets/stanjsx/llm-review-panels" target="_blank" rel="noopener">Hugging Face</a>
-          <a href="#trace">Live Trace</a>
-          <a href="#remedies">Remedy Lab</a>
+          <a href="#case-study">Case Study</a>
+          <a href="#fixes">Tested Fixes</a>
           <a href="#citation">BibTeX</a>
         </div>
       </div>
