@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=1ca66b65" />
+    <link rel="stylesheet" href="project.css?v=60077c80" />
     <script src="data.js?v=db9c2f77" defer></script>
-    <script src="project.js?v=fe624f10" defer></script>
+    <script src="project.js?v=61ac3622" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -152,10 +152,11 @@
           <p class="sec-kicker">Key Findings</p>
           <h2 id="findings-title">More LLMs improve score accuracy far less than more humans</h2>
           <p>
-            Individual frontier models can match a single human reviewer's score accuracy. Yet across
-            the two pooled eras (2023–25 and 2021–22), combining eight LLMs from eight families
-            reaches only the accuracy of <strong>2.4 and 3.0 human reviewers</strong>, because models
-            make the same scoring mistakes on the same papers (<strong>2–4× higher error correlation</strong>).
+            Single frontier models can match an individual human reviewer, so eight LLMs finish
+            above three humans on 4 of 6 individual editions. Yet adding seven more LLMs improves
+            score accuracy far less than adding two humans on 5 of 6 editions—and pooled across each
+            era (2023–25 and 2021–22), eight LLMs match only <strong>2.4 and 3.0 human reviewers</strong>
+            because their scoring errors are <strong>2–4× more correlated</strong>.
           </p>
         </div>
 
@@ -182,12 +183,6 @@
                 <option value="ICML 2025">ICML 2025</option>
               </select>
             </label>
-            <div class="predisc-wrap" id="predisc-wrap" hidden>
-              <div class="seg seg-compact" id="predisc-pills" role="group" aria-label="Human rating timing">
-                <button type="button" aria-pressed="true" data-rating-mode="final">Final ratings</button>
-                <button type="button" aria-pressed="false" data-rating-mode="initial">Pre-discussion</button>
-              </div>
-            </div>
           </div>
 
           <div class="grid-2">
@@ -201,9 +196,17 @@
                   </p>
                 </div>
               </div>
-              <div class="legend-inline">
-                <span><i class="leg-solid" style="background:var(--llm)"></i>8-LLM Panel</span>
-                <span><i class="leg-dash" style="border-color:var(--human)"></i>Human Committee</span>
+              <div class="scaling-meta-row">
+                <div class="legend-inline" style="margin-bottom:0">
+                  <span><i class="leg-solid" style="background:var(--llm)"></i>8-LLM Panel</span>
+                  <span><i class="leg-dash" style="border-color:var(--human)"></i>Human Committee</span>
+                </div>
+                <div class="predisc-wrap" id="predisc-wrap" hidden>
+                  <div class="seg seg-compact seg-xs" id="predisc-pills" role="group" aria-label="Human rating timing for committee chart">
+                    <button type="button" aria-pressed="true" data-rating-mode="final">Final</button>
+                    <button type="button" aria-pressed="false" data-rating-mode="initial">Pre-discussion</button>
+                  </div>
+                </div>
               </div>
               <div class="chart-box" id="scaling-chart"></div>
               <p class="card-footnote" id="scaling-note"></p>

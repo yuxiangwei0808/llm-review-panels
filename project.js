@@ -288,7 +288,8 @@
     const humanVal = src.human;
     const rows = D.models.map((m) => ({ name: m.name, val: src.models[m.id] }));
     const label = v === "2021-22" ? "2021–22 pooled" : v === "2023-25" ? "2023–25 pooled" : v;
-    $("#leaderboard-subtitle").textContent = `${label} (${src.papers} papers) · Held-out human correlation`;
+    const timingNote = v === "ICLR 2021" || v === "ICLR 2025" ? "Final human ratings" : "Held-out human correlation";
+    $("#leaderboard-subtitle").textContent = `${label} (${src.papers} papers) · ${timingNote}`;
 
     rows.sort((a, b) => b.val - a.val);
     const maxVal = Math.max(0.56, ...rows.map((r) => r.val), humanVal) + 0.04;
@@ -874,7 +875,7 @@
       errText: `${fmtSigned(P.notes.errcorr_change)}${sig(P.notes.errcorr_change_ci, P.notes.errcorr_change) ? "*" : ""}`,
       errCls: clsSigned(P.notes.errcorr_change, P.notes.errcorr_change_ci, false),
       verdict:
-        "Reviewers genuinely add 56–66% of missed flaws into their critiques and slightly reduce 2021–22 panel error (−0.04) and AUROC (+0.01), yet pooled score correlation stays flat (0.00) with no 2023–25 gain.",
+        "Reviewers genuinely add 56–66% of missed flaws into their critiques and slightly reduce 2021–22 panel error (−0.04) and raise AUROC (+0.01), yet pooled score correlation stays flat (0.00) with no 2023–25 gain.",
     },
     {
       id: "discussion",
@@ -966,7 +967,7 @@
 
     host.innerHTML = `
       <div class="matrix-legend">
-        <span><strong>Blanket deflation:</strong> panels overrate <strong>${overPct.toFixed(0)}%</strong> of papers, yet most fixes push <strong>75–86%</strong> down together.</span>
+        <span><strong>Scores shift down together:</strong> panels initially overrate <strong>${overPct.toFixed(0)}%</strong> of papers, yet roles and discussion lower scores on <strong>75–86%</strong> of papers (pushing underrated papers down too).</span>
         <div class="matrix-legend-marks">
           <span><i class="mark-swatch plain"></i>Plain revision (${plainPct.toFixed(0)}%)</span>
           <span><i class="mark-swatch over"></i>Overrated share (${overPct.toFixed(0)}%)</span>
@@ -999,7 +1000,7 @@
                           <div class="fell-mark over" style="left:${overPct.toFixed(1)}%"></div>
                           <div class="fell-fill" style="width:${r.fellPct.toFixed(1)}%;background:${isOver ? "var(--err)" : "var(--amber)"}"></div>
                         </div>
-                        <span class="fell-num ${isOver ? "is-over" : ""}">${r.fellPct.toFixed(0)}%${isOver ? " (blanket)" : ""}</span>`
+                        <span class="fell-num ${isOver ? "is-over" : ""}">${r.fellPct.toFixed(0)}% of papers</span>`
                      : `<span class="fell-num" style="color:var(--muted)">${esc(r.fellNote)}</span>`
                  }
                </div>

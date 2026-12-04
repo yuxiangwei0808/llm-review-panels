@@ -658,8 +658,20 @@ sup {
   color: var(--ink-2);
   cursor: pointer;
 }
+.scaling-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.seg-xs button {
+  font-size: 11.5px;
+  padding: 3px 9px;
+}
 .predisc-wrap {
-  margin-left: auto;
+  flex-shrink: 0;
 }
 .chart-box svg {
   width: 100%;
