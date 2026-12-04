@@ -27,25 +27,17 @@
   const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
 
   /* =========================================================================
-     0. Scroll Reveal & Sticky Topnav Active State
+     0. Reading Progress Bar & Sticky Topnav Active State
      ========================================================================= */
-  const reveals = $$(".reveal");
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { threshold: 0.06, rootMargin: "0px 0px -30px 0px" },
-    );
-    reveals.forEach((el) => io.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add("in"));
+  const progressBar = $("#read-progress");
+  function updateProgress() {
+    if (!progressBar) return;
+    const h = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+    progressBar.style.width = `${pct.toFixed(1)}%`;
   }
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  updateProgress();
 
   const navLinks = $$(".topnav a");
   const navSections = navLinks
@@ -62,7 +54,7 @@
           }
         }
       },
-      { rootMargin: "-25% 0px -65% 0px" },
+      { rootMargin: "-20% 0px -68% 0px" },
     );
     navSections.forEach((x) => navIo.observe(x.el));
   }
@@ -990,13 +982,6 @@
               }" fill="${p.k === k ? "#225780" : "#fff"}" stroke="#225780" stroke-width="2.2" style="cursor:pointer"/>`,
           )
           .join("")}
-
-        <g transform="translate(${W - m.r - 172}, ${m.t + 2})">
-          <line x1="0" y1="6" x2="18" y2="6" stroke="#225780" stroke-width="2.5"/>
-          <text x="24" y="10" font-size="11.5" font-weight="600" fill="#173f5e">8-LLM Panel</text>
-          <line x1="0" y1="22" x2="18" y2="22" stroke="#1f6e58" stroke-width="2.3" stroke-dasharray="4 2"/>
-          <text x="24" y="26" font-size="11.5" font-weight="600" fill="#145140">Human Committee</text>
-        </g>
       </svg>
     `;
 
@@ -1096,11 +1081,12 @@
     const maxVal = Math.max(0.58, ...rows.map((r) => r.val), humanVal) + 0.04;
     const W = 490;
     const rowH = 31;
-    const m = { t: 22, r: 46, b: 24, l: 132 };
+    const m = { t: 28, r: 46, b: 28, l: 132 };
     const H = m.t + rows.length * rowH + m.b;
     const iw = W - m.l - m.r;
     const sx = (val) => m.l + (val / maxVal) * iw;
     const hx = sx(humanVal);
+    const hxLabel = Math.min(W - 56, Math.max(m.l + 44, hx));
 
     const beatsCount = rows.filter((r) => r.val >= humanVal).length;
 
@@ -1111,7 +1097,7 @@
           .map(
             (t) => `
           <line x1="${sx(t).toFixed(1)}" y1="${m.t - 4}" x2="${sx(t).toFixed(1)}" y2="${H - m.b}" stroke="rgba(24,34,38,0.07)"/>
-          <text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
+          <text x="${sx(t).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
           )
           .join("")}
 
@@ -1132,7 +1118,7 @@
           .join("")}
 
         <line x1="${hx.toFixed(1)}" y1="${m.t - 6}" x2="${hx.toFixed(1)}" y2="${H - m.b}" stroke="#1f6e58" stroke-width="2" stroke-dasharray="4 3"/>
-        <text x="${Math.min(W - 8, hx + 5).toFixed(1)}" y="${m.t - 9}" font-size="11" font-weight="700" fill="#145140">
+        <text x="${hxLabel.toFixed(1)}" y="${m.t - 11}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#145140">
           1 human (${humanVal.toFixed(2)})
         </text>
       </svg>
@@ -1546,7 +1532,9 @@
       aimStatus: "partly",
       aimText: "Partly (11.2% → 5.8%, still 2–13%)",
       scoreStatus: "na",
-      scoreText: "Not applicable (decisions)",
+      scorePill: "N/A",
+      scoreRest: "(decision stage)",
+      scoreText: "N/A (decision stage)",
       pooledArm: null,
       groupKey: null,
       diagnosis:
@@ -1560,19 +1548,24 @@
   };
 
   function renderRemedySelector() {
-    const groups = ["Who sits", "What they read", "How they interact", "Who decides"];
+    const groups = [
+      { label: "Who sits on the panel", key: "Who sits", cls: "" },
+      { label: "What reviewers read", key: "What they read", cls: "g-amber" },
+      { label: "How reviewers interact", key: "How they interact", cls: "g-err" },
+      { label: "Who decides", key: "Who decides", cls: "g-human" },
+    ];
     $("#remedy-selector").innerHTML = groups
       .map(
         (g) => `
-      <div class="rem-group">
-        <div class="rem-group-label">${esc(g)}</div>
-        <div class="rem-btn-list">
-          ${REMEDY_DEFS.filter((r) => r.group === g)
+      <div>
+        <div class="lab-group-label ${g.cls}">${esc(g.label)}</div>
+        <div class="lab-radio-list">
+          ${REMEDY_DEFS.filter((r) => r.group === g.key)
             .map(
               (r) =>
-                `<button type="button" class="rem-btn" data-rem-id="${r.id}" aria-pressed="${
+                `<button type="button" role="radio" class="lab-radio" data-rem-id="${r.id}" aria-checked="${
                   labState.remedy === r.id ? "true" : "false"
-                }">${esc(r.name)}</button>`,
+                }"><span class="radio-dot" aria-hidden="true"></span><span>${esc(r.name)}</span></button>`,
             )
             .join("")}
         </div>
@@ -1670,8 +1663,8 @@
         </div>
       `;
       kvHtml = `
-        <div class="diag-kv-box"><span>Pooled unanimous wrong</span><strong>11.2% → 5.8%</strong></div>
-        <div class="diag-kv-box"><span>False accepts (panel)</span><strong style="color:var(--err-d)">${Math.round(pooled.false_accept_share * 100)}%</strong></div>
+        <span>Unanimous wrong: <strong>11.2% → 5.8%</strong></span>
+        <span>False accepts (panel): <strong style="color:var(--err-d)">${Math.round(pooled.false_accept_share * 100)}%</strong></span>
       `;
     } else if (def.id === "no_discussion") {
       const grp = era === "2021-22" ? "2021-22" : "2023-25";
@@ -1685,8 +1678,8 @@
         ${meterSignedHtml("Error correlation averted (lower is better)", -d.error_corr.change, [-d.error_corr.ci[1], -d.error_corr.ci[0]], -0.35, 0.35, false)}
       `;
       kvHtml = `
-        <div class="diag-kv-box"><span>Spread collapse avoided</span><strong>SD ratio 0.49–0.55</strong></div>
-        <div class="diag-kv-box"><span>Err. corr. spike avoided</span><strong style="color:var(--human-d)">−0.24 to −0.27</strong></div>
+        <span>Spread collapse avoided: <strong>SD ratio 0.49–0.55</strong></span>
+        <span>Err. corr. spike avoided: <strong style="color:var(--human-d)">−0.24 to −0.27</strong></span>
       `;
     } else if (era === "pooled" && def.pooledArm) {
       const p = D.remedies_pooled[def.pooledArm];
@@ -1700,7 +1693,7 @@
       metersHtml = `
         <div class="meter-row">
           <div class="meter-head">
-            <span>(a) Papers whose panel score fell <span class="muted-sm">(plain: ${plainFell.toFixed(0)}% · overrated / full fix: ${fullFell.toFixed(0)}%)</span></span>
+            <span>(a) Papers whose panel score fell <span class="muted-sm">(plain: ${plainFell.toFixed(0)}% · ideal full fix: ${fullFell.toFixed(0)}%)</span></span>
             <span class="meter-val ${fellPct > 70 ? "bad" : "flat"}">${fellPct.toFixed(0)}%</span>
           </div>
           <div class="meter-track">
@@ -1708,14 +1701,14 @@
             <div class="meter-marker fullfix" style="left:${fullFell.toFixed(1)}%" title="Overrated papers / Full fix (${fullFell.toFixed(0)}%)"></div>
             <div class="meter-fill" style="left:0;width:${fellPct.toFixed(1)}%;background:${fellPct > 70 ? "var(--llm)" : "var(--amber)"}"></div>
           </div>
-          <div class="meter-axis"><span>0%</span><span>64% overrated (ideal full fix)</span><span>100%</span></div>
+          <div class="meter-axis"><span>0%</span><span>solid = plain (${plainFell.toFixed(0)}%) · dotted = full fix (${fullFell.toFixed(0)}%)</span><span>100%</span></div>
         </div>
         ${meterSignedHtml("(b) Change in score correlation with human ratings", p.rank_change, p.rank_change_ci, -0.12, 0.38, true, fullRankDelta)}
         ${meterSignedHtml("(c) Change in pairwise error correlation among LLMs", p.errcorr_change, p.errcorr_change_ci, -0.5, 0.32, false, fullErrDelta)}
       `;
       kvHtml = `
-        <div class="diag-kv-box"><span>Papers evaluated</span><strong>${p.n_papers.toLocaleString()}</strong></div>
-        <div class="diag-kv-box"><span>Ideal Full Fix target</span><strong style="color:var(--err-d);font-size:12.5px">+${fullRankDelta.toFixed(2)} r · ${fullErrDelta.toFixed(2)} err</strong></div>
+        <span>Papers: <strong>${p.n_papers.toLocaleString()}</strong></span>
+        <span>Dotted full-fix target: <strong style="color:var(--err-d)">+${fullRankDelta.toFixed(2)} r · ${fullErrDelta.toFixed(2)} err</strong></span>
       `;
     } else {
       const grp = era === "2021-22" ? "2021-22" : "2023-25";
@@ -1727,7 +1720,7 @@
 
       metersHtml = `
         <div style="font-size:13px;font-weight:650;color:var(--ink)">
-          Change vs. matched control · ${grp} venues ${era === "pooled" ? "(showing 2023–25 era)" : ""}
+          Change vs. matched control · ${grp} venues ${era === "pooled" ? "(2023–25 split)" : ""}
         </div>
         ${meterSignedHtml("Panel error (1–10 scale, lower is better)", gData.panel_error.change, gData.panel_error.ci, -0.4, 0.2, false)}
         ${meterSignedHtml("Decision AUROC (higher is better)", gData.auroc.change, gData.auroc.ci, -0.06, 0.06, true)}
@@ -1736,27 +1729,26 @@
       `;
       kvHtml = capExtra
         ? `
-        <div class="diag-kv-box"><span>Top 4 strongest vs. all 8 (corr.)</span><strong>${fmtSigned(capExtra.score_corr.value, 2)}</strong></div>
-        <div class="diag-kv-box"><span>Mean score shift</span><strong>${fmtSigned(gData.score_change.change, 2)} pts</strong></div>
+        <span>Top 4 strongest vs. all 8 (corr.): <strong>${fmtSigned(capExtra.score_corr.value, 2)}</strong></span>
+        <span>Mean score shift: <strong>${fmtSigned(gData.score_change.change, 2)} pts</strong></span>
       `
         : `
-        <div class="diag-kv-box"><span>Mean score shift</span><strong>${fmtSigned(gData.score_change.change, 2)} pts</strong></div>
-        <div class="diag-kv-box"><span>Venues in split</span><strong>${Object.keys(gData.papers).length} venues</strong></div>
+        <span>Mean score shift: <strong>${fmtSigned(gData.score_change.change, 2)} pts</strong></span>
+        <span>Venues in split: <strong>${Object.keys(gData.papers).length}</strong></span>
       `;
     }
 
+    const scorePill = def.scorePill || def.scoreText.split(/[ ,]/)[0];
     $("#remedy-stage").innerHTML = `
       <div class="lab-meters">${metersHtml}</div>
-      <div class="lab-diagnosis">
-        <div>
-          <div class="diag-badges">
-            <span class="status-pill ${def.aimStatus}">Aim met: ${esc(def.aimText.split(" ")[0])}</span>
-            <span class="status-pill ${def.scoreStatus}">Scores better: ${esc(def.scoreText.split(",")[0].split(" ")[0])}</span>
-          </div>
-          <h4 class="diag-title">${esc(def.name)}</h4>
-          <p class="diag-text">${esc(def.diagnosis)}</p>
+      <div class="lab-verdict-box">
+        <div class="diag-badges">
+          <strong style="font-size:14.5px;margin-right:4px">${esc(def.name)}</strong>
+          <span class="status-pill ${def.aimStatus}">Aim met: ${esc(def.aimText.split(" ")[0])}</span>
+          <span class="status-pill ${def.scoreStatus}">Scores better: ${esc(scorePill)}</span>
         </div>
-        <div class="diag-kv">${kvHtml}</div>
+        <p class="diag-text">${esc(def.diagnosis)}</p>
+        <div class="diag-meta-line">${kvHtml}</div>
       </div>
     `;
 
@@ -1769,12 +1761,14 @@
           (r.id === "hidden_scores" &&
             ["discussion", "hidden_scores", "hidden_verdicts", "independence"].includes(labState.remedy)) ||
           (r.id === "notes" && labState.remedy === "notes_fresh");
+        const sp = r.scorePill || r.scoreText.split(/[ ,]/)[0];
+        const sr = r.scoreRest !== undefined ? r.scoreRest : r.scoreText.replace(/^\S+[, ]*/, "");
         return `
         <tr data-row-rem="${r.id}" class="${active ? "selected" : ""}">
           <td><strong>${esc(r.scorecardName)}</strong><br/><span class="muted-sm">${esc(r.group)}</span></td>
           <td>${esc(r.aim)}</td>
           <td><span class="status-pill ${r.aimStatus}">${esc(r.aimText.split(" ")[0])}</span><span class="muted-sm">${esc(r.aimText.replace(/^\S+\s*/, ""))}</span></td>
-          <td><span class="status-pill ${r.scoreStatus}">${esc(r.scoreText.split(/[ ,]/)[0])}</span><span class="muted-sm">${esc(r.scoreText.replace(/^\S+[, ]*/, ""))}</span></td>
+          <td><span class="status-pill ${r.scoreStatus}">${esc(sp)}</span><span class="muted-sm">${esc(sr)}</span></td>
         </tr>`;
       })
       .join("");
