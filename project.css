@@ -658,6 +658,11 @@ sup {
   color: var(--ink-2);
   cursor: pointer;
 }
+.venue-bar-note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
 .scaling-meta-row {
   display: flex;
   flex-wrap: wrap;
@@ -950,6 +955,21 @@ sup {
 }
 .dot-badge.moved {
   box-shadow: 0 0 0 2px var(--ink);
+}
+.unchanged-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--panel);
+  color: var(--ink-2);
+}
+.unchanged-pill.is-llm {
+  background: var(--llm-soft);
+  color: var(--llm-d);
 }
 .walk-note {
   font-size: 12.5px;
@@ -1318,6 +1338,40 @@ sup {
 .is-desktop-drawer {
   display: block;
 }
+.matrix-fold {
+  padding: 0;
+  overflow: hidden;
+}
+.matrix-fold-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  cursor: pointer;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.matrix-fold-summary::-webkit-details-marker {
+  display: none;
+}
+.matrix-fold-summary:hover {
+  background: var(--bg);
+}
+.fold-chev {
+  font-size: 14px;
+  color: var(--muted);
+  transition: transform 0.16s ease;
+}
+.matrix-fold[open] .fold-chev {
+  transform: rotate(180deg);
+}
+.matrix-fold-body {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
 
 /* GUIDELINES */
 .guidelines-grid {
@@ -1471,6 +1525,9 @@ sup {
   }
   .card-head-nowrap {
     flex-wrap: wrap;
+  }
+  .venue-bar-note {
+    margin-left: 0;
   }
   .predisc-wrap {
     margin-left: 0;

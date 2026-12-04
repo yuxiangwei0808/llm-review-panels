@@ -625,9 +625,9 @@
       },
       {
         title: "Rebuttal",
-        humanHtml: hDots,
-        llmHtml: lReb,
-        note: "Human Reviewer 2 replies and keeps a 3; zero LLMs move.",
+        humanHtml: `<span class="unchanged-pill">Unchanged · R2 keeps 3</span>`,
+        llmHtml: `<span class="unchanged-pill is-llm">0 / 8 changed score</span>`,
+        note: "Human Reviewer 2 replies and keeps a 3; none of the eight LLMs moves.",
         tag: "0 / 8 moved",
       },
       {

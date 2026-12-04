@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=60077c80" />
+    <link rel="stylesheet" href="project.css?v=2a779679" />
     <script src="data.js?v=db9c2f77" defer></script>
-    <script src="project.js?v=61ac3622" defer></script>
+    <script src="project.js?v=9b941a06" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -117,8 +117,7 @@
             <a href="#overview">Overview</a>
             <a href="#findings">Key Findings</a>
             <a href="#case-study">Case Study</a>
-            <a href="#fixes">Tested Fixes</a>
-            <a href="#guidelines">Guidelines</a>
+            <a href="#fixes">Fixes &amp; Takeaways</a>
             <a href="#data">Data &amp; Cite</a>
           </div>
         </div>
@@ -152,11 +151,10 @@
           <p class="sec-kicker">Key Findings</p>
           <h2 id="findings-title">More LLMs improve score accuracy far less than more humans</h2>
           <p>
-            Single frontier models can match an individual human reviewer, so eight LLMs finish
-            above three humans on 4 of 6 individual editions. Yet adding seven more LLMs improves
-            score accuracy far less than adding two humans on 5 of 6 editions—and pooled across each
-            era (2023–25 and 2021–22), eight LLMs match only <strong>2.4 and 3.0 human reviewers</strong>
-            because their scoring errors are <strong>2–4× more correlated</strong>.
+            Individual LLMs can match a single human reviewer, yet their scoring errors are
+            <strong>2–4× more correlated</strong>—so adding models brings steep diminishing returns.
+            Across the two pooled eras (2023–25 and 2021–22), eight LLMs match only
+            <strong>2.4–3.0 human reviewers</strong> in agreement with a held-out human rating.
           </p>
         </div>
 
@@ -183,6 +181,9 @@
                 <option value="ICML 2025">ICML 2025</option>
               </select>
             </label>
+            <span class="venue-bar-note">
+              Per venue: 8 LLMs beat 3 humans on 4/6, yet gain less than +2 humans on 5/6.
+            </span>
           </div>
 
           <div class="grid-2">
@@ -337,80 +338,71 @@
         </div>
       </section>
 
-      <!-- TESTED FIXES -->
+      <!-- FIXES & TAKEAWAYS (MERGED) -->
       <section id="fixes" class="section" aria-labelledby="remedies-title">
         <div class="col">
-          <p class="sec-kicker">Tested Fixes</p>
+          <p class="sec-kicker">Fixes &amp; Takeaways</p>
           <h2 id="remedies-title">Fixes change the critiques, not scoring accuracy</h2>
           <p>
-            Panels initially overrate <strong>64% of papers</strong>. Across six tested fixes,
-            models readily update their written critiques, yet scores either drop indiscriminately
-            (<strong>75–86% of papers</strong>) or stay just as correlated.
+            Across six tested interventions, models readily revise their written critiques—yet
+            scores either shift down together (<strong>75–86% of papers</strong> vs. 64% overrated)
+            or stay just as correlated.
           </p>
-        </div>
-
-        <div class="wide">
-          <div class="card matrix-card">
-            <div class="card-head">
-              <div class="card-head-text">
-                <h3 class="card-title">Six tested fixes at a glance</h3>
-                <p class="card-sub">
-                  Compare each intervention's effect on critiques, score shifts, accuracy, and error correlation. Click any row for the main takeaway.
-                </p>
-              </div>
-            </div>
-
-            <div id="remedy-matrix"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- DESIGN GUIDELINES -->
-      <section id="guidelines" class="section" aria-labelledby="guidelines-title">
-        <div class="col">
-          <p class="sec-kicker">Design Guidelines</p>
-          <h2 id="guidelines-title">Four takeaways for designing LLM review panels</h2>
         </div>
 
         <div class="wide">
           <div class="guidelines-grid">
             <article class="guide-card">
-              <span class="guide-id num">G1</span>
+              <span class="guide-id num">G1 · Discussion</span>
               <h3>Skip discussion unless it beats plain averaging</h3>
               <p>
-                Peer discussion increased shared error (<span class="num">+0.14</span> to
-                <span class="num">+0.25</span> pooled) without improving accuracy; keep independent
-                averages unless debate demonstrably outperforms them.
+                Reading peers' reviews halves score disagreement yet raises shared error
+                (<span class="num">+0.14</span> to <span class="num">+0.25</span> pooled) without
+                improving accuracy; averaging independent reviews performs better.
               </p>
             </article>
 
             <article class="guide-card">
-              <span class="guide-id num">G2</span>
+              <span class="guide-id num">G2 · Model families</span>
               <h3>Pick stronger models over more model families</h3>
               <p>
-                Adding model families helped mainly through stronger individual models—the top four
-                models alone match all eight, while error correlation still rises.
+                Expanding from 4 to 8 families helps mainly via stronger individual models—the top
+                four alone match all eight, while error correlation still rises
+                (<span class="num">+0.05</span> to <span class="num">+0.07</span>).
               </p>
             </article>
 
             <article class="guide-card">
-              <span class="guide-id num">G3</span>
-              <h3>Use roles and notes to broaden written critiques</h3>
+              <span class="guide-id num">G3 · Roles &amp; missed flaws</span>
+              <h3>Use roles and notes for critiques, not scores</h3>
               <p>
-                Specialized roles and missed-flaw prompts help LLMs surface overlooked issues for
-                human readers, even though numerical scores remain decoupled.
+                Models incorporate <span class="num">56–66%</span> of supplied missed weaknesses
+                into their text (and roles trim blind spots), yet pooled score correlation stays
+                flat (<span class="num">0.00</span>).
               </p>
             </article>
 
             <article class="guide-card">
-              <span class="guide-id num">G4</span>
+              <span class="guide-id num">G4 · Area chairs</span>
               <h3>Keep scoring and final decisions with humans</h3>
               <p>
-                Eight LLMs match only 2.4–3.0 humans in score accuracy and drive all 9 AI chairs to
-                the same wrong decision on <span class="num">11.2%</span> of papers (86% false accepts).
+                Giving the same 9 LLM chairs human-written reviews halves unanimous wrong decisions
+                (<span class="num">11.2% → 5.8%</span>), yet all nine still err together on
+                <span class="num">2–13%</span> of papers.
               </p>
             </article>
           </div>
+
+          <details class="card matrix-fold">
+            <summary class="matrix-fold-summary">
+              <span>
+                <strong>Compare all six tested fixes</strong>
+                <span class="muted-sm"> — full metrics, baselines, and score-shift bars</span>
+              </span>
+              <span class="fold-chev" aria-hidden="true">▾</span>
+            </summary>
+            <div class="matrix-fold-body" id="remedy-matrix"></div>
+          </details>
         </div>
       </section>
 
