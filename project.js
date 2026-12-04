@@ -215,13 +215,13 @@
     if (b.human_equivalent && b.human_equivalent >= 1 && b.human_equivalent <= 3.05) {
       const xEq = sx(b.human_equivalent);
       eqLine = `
-        <line x1="${xEq.toFixed(1)}" y1="${y8.toFixed(1)}" x2="${sx(8).toFixed(1)}" y2="${y8.toFixed(1)}" stroke="#225780" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.8"/>
-        <circle cx="${xEq.toFixed(1)}" cy="${y8.toFixed(1)}" r="3.8" fill="#fff" stroke="#225780" stroke-width="2"/>
-        <text x="${sx(8) - 4}" y="${(y8 - 8).toFixed(1)}" text-anchor="end" font-size="11.2" font-weight="700" fill="#173f5e">8 LLMs ≈ ${b.human_equivalent.toFixed(1)} humans</text>
+        <line x1="${xEq.toFixed(1)}" y1="${y8.toFixed(1)}" x2="${sx(8).toFixed(1)}" y2="${y8.toFixed(1)}" stroke="#1d4f91" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.8"/>
+        <circle cx="${xEq.toFixed(1)}" cy="${y8.toFixed(1)}" r="3.8" fill="#fff" stroke="#1d4f91" stroke-width="2"/>
+        <text x="${sx(8) - 4}" y="${(y8 - 8).toFixed(1)}" text-anchor="end" font-size="11.2" font-weight="700" fill="#143a6d">8 LLMs ≈ ${b.human_equivalent.toFixed(1)} humans</text>
       `;
     } else if (b.llm["8"][0] > b.human["3"][0]) {
       eqLine = `
-        <text x="${sx(8) - 4}" y="${(y8 - 9).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#173f5e">8 LLMs above 3-human curve</text>
+        <text x="${sx(8) - 4}" y="${(y8 - 9).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#143a6d">8 LLMs above 3-human curve</text>
       `;
     }
 
@@ -229,36 +229,36 @@
       `How well the average score of k reviewers predicts a held-out human rating (${b.label}, ${b.papers} papers · click any point)`;
     $("#scaling-chart").innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Committee scaling curve: correlation with a held-out human rating vs. committee size k">
-        <text transform="translate(13 ${(m.t + ih / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="10.8" fill="#617076">Corr. with held-out human (r)</text>
+        <text transform="translate(13 ${(m.t + ih / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="10.8" fill="#64748b">Corr. with held-out human (r)</text>
         ${yTicks
           .map(
             (t) => `
-          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.08)"/>
-          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(2)}</text>`,
+          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(15,23,42,0.08)"/>
+          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#64748b">${t.toFixed(2)}</text>`,
           )
           .join("")}
         ${[1, 2, 3, 4, 5, 6, 7, 8]
           .map(
             (i) =>
-              `<text x="${sx(i).toFixed(1)}" y="${H - 20}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" font-weight="${i === k ? "700" : "400"}" fill="${i === k ? "#173f5e" : "#617076"}">${i}</text>`,
+              `<text x="${sx(i).toFixed(1)}" y="${H - 20}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" font-weight="${i === k ? "700" : "400"}" fill="${i === k ? "#143a6d" : "#64748b"}">${i}</text>`,
           )
           .join("")}
-        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="11" fill="#617076">Reviewers in committee (k)</text>
-        <path d="${band(humPts)}" fill="#1f6e58" fill-opacity="0.14"/>
-        <path d="${band(llmPts)}" fill="#225780" fill-opacity="0.14"/>
-        <polyline points="${poly(humPts)}" fill="none" stroke="#1f6e58" stroke-width="2.3" stroke-dasharray="5 3"/>
-        <polyline points="${poly(llmPts)}" fill="none" stroke="#225780" stroke-width="2.5"/>
+        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="11" fill="#64748b">Reviewers in committee (k)</text>
+        <path d="${band(humPts)}" fill="#0f766e" fill-opacity="0.14"/>
+        <path d="${band(llmPts)}" fill="#1d4f91" fill-opacity="0.14"/>
+        <polyline points="${poly(humPts)}" fill="none" stroke="#0f766e" stroke-width="2.3" stroke-dasharray="5 3"/>
+        <polyline points="${poly(llmPts)}" fill="none" stroke="#1d4f91" stroke-width="2.5"/>
         ${eqLine}
         ${humPts
           .map(
             (p) =>
-              `<rect class="k-dot" data-k="${p.k}" x="${(sx(p.k) - (p.k === k ? 4.8 : 3.8)).toFixed(1)}" y="${(sy(p.v[0]) - (p.k === k ? 4.8 : 3.8)).toFixed(1)}" width="${p.k === k ? 9.6 : 7.6}" height="${p.k === k ? 9.6 : 7.6}" rx="1.5" fill="${p.k === k ? "#1f6e58" : "#fff"}" stroke="#1f6e58" stroke-width="2" style="cursor:pointer"/>`,
+              `<rect class="k-dot" data-k="${p.k}" x="${(sx(p.k) - (p.k === k ? 4.8 : 3.8)).toFixed(1)}" y="${(sy(p.v[0]) - (p.k === k ? 4.8 : 3.8)).toFixed(1)}" width="${p.k === k ? 9.6 : 7.6}" height="${p.k === k ? 9.6 : 7.6}" rx="1.5" fill="${p.k === k ? "#0f766e" : "#fff"}" stroke="#0f766e" stroke-width="2" style="cursor:pointer"/>`,
           )
           .join("")}
         ${llmPts
           .map(
             (p) =>
-              `<circle class="k-dot" data-k="${p.k}" cx="${sx(p.k).toFixed(1)}" cy="${sy(p.v[0]).toFixed(1)}" r="${p.k === k ? 5.8 : 4}" fill="${p.k === k ? "#225780" : "#fff"}" stroke="#225780" stroke-width="2" style="cursor:pointer"/>`,
+              `<circle class="k-dot" data-k="${p.k}" cx="${sx(p.k).toFixed(1)}" cy="${sy(p.v[0]).toFixed(1)}" r="${p.k === k ? 5.8 : 4}" fill="${p.k === k ? "#1d4f91" : "#fff"}" stroke="#1d4f91" stroke-width="2" style="cursor:pointer"/>`,
           )
           .join("")}
       </svg>
@@ -310,22 +310,22 @@
           .filter((t) => t <= maxVal)
           .map(
             (t) => `
-          <line x1="${sx(t).toFixed(1)}" y1="${m.t - 4}" x2="${sx(t).toFixed(1)}" y2="${H - m.b}" stroke="rgba(24,34,38,0.07)"/>
-          <text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
+          <line x1="${sx(t).toFixed(1)}" y1="${m.t - 4}" x2="${sx(t).toFixed(1)}" y2="${H - m.b}" stroke="rgba(15,23,42,0.07)"/>
+          <text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#64748b">${t.toFixed(1)}</text>`,
           )
           .join("")}
-        <line x1="${hx.toFixed(1)}" y1="${m.t - 5}" x2="${hx.toFixed(1)}" y2="${H - m.b}" stroke="#1f6e58" stroke-width="2" stroke-dasharray="4 3"/>
-        <text x="${hxLabel.toFixed(1)}" y="${m.t - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#145140">1 human · ${humanVal.toFixed(2)}</text>
+        <line x1="${hx.toFixed(1)}" y1="${m.t - 5}" x2="${hx.toFixed(1)}" y2="${H - m.b}" stroke="#0f766e" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="${hxLabel.toFixed(1)}" y="${m.t - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">1 human · ${humanVal.toFixed(2)}</text>
         ${rows
           .map((r, i) => {
             const y = m.t + i * rowH;
             const bw = Math.max(2, sx(r.val) - m.l);
             const atOrAbove = Number(r.val.toFixed(2)) >= humanRounded;
-            const fill = i === 0 ? "#173f5e" : atOrAbove ? "#225780" : "#8ba5ba";
+            const fill = i === 0 ? "#143a6d" : atOrAbove ? "#1d4f91" : "#94adc7";
             return `
-              <text x="${m.l - 9}" y="${y + 15}" text-anchor="end" font-size="12" font-weight="${i === 0 ? "700" : "500"}" fill="#182226">${esc(r.name)}</text>
+              <text x="${m.l - 9}" y="${y + 15}" text-anchor="end" font-size="12" font-weight="${i === 0 ? "700" : "500"}" fill="#0f172a">${esc(r.name)}</text>
               <rect x="${m.l}" y="${y + 4}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${fill}"/>
-              <text x="${(m.l + bw + 6).toFixed(1)}" y="${y + 15.5}" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="#182226" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">${r.val.toFixed(2)}</text>
+              <text x="${(m.l + bw + 6).toFixed(1)}" y="${y + 15.5}" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">${r.val.toFixed(2)}</text>
             `;
           })
           .join("")}
@@ -340,12 +340,12 @@
     const v = scaleState.venue;
     const isEra = v === "2021-22" || v === "2023-25";
     const colors = {
-      "ICLR 2021": "#6b5ca5",
-      "ICLR 2022": "#1f6e58",
-      "NeurIPS 2022": "#b36617",
-      "NeurIPS 2023": "#3a7ca5",
-      "ICLR 2025": "#173f5e",
-      "ICML 2025": "#72a8cf",
+      "ICLR 2021": "#6d5cae",
+      "ICLR 2022": "#0f766e",
+      "NeurIPS 2022": "#b45309",
+      "NeurIPS 2023": "#2b6cb0",
+      "ICLR 2025": "#143a6d",
+      "ICML 2025": "#6096d0",
     };
 
     const W = 512;
@@ -394,25 +394,25 @@
         ${[0, 20, 40, 60, 80]
           .map(
             (t) => `
-          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.08)"/>
-          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t}%</text>`,
+          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(15,23,42,0.08)"/>
+          <text x="${m.l - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#64748b">${t}%</text>`,
           )
           .join("")}
         ${[1, 2, 3, 4, 5, 6, 7, 8]
           .map(
             (i) =>
-              `<text x="${sx(i).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${i}</text>`,
+              `<text x="${sx(i).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#64748b">${i}</text>`,
           )
           .join("")}
-        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="10.5" fill="#617076">Reviews pooled (k)</text>
-        <polyline points="${humPts}" fill="none" stroke="#617076" stroke-width="1.9"/>
+        <text x="${m.l + iw / 2}" y="${H - 3}" text-anchor="middle" font-size="10.5" fill="#64748b">Reviews pooled (k)</text>
+        <polyline points="${humPts}" fill="none" stroke="#64748b" stroke-width="1.9"/>
         ${D.human_miss_curve
           .map(
             (val, idx) =>
-              `<rect x="${(sx(idx + 1) - 3.3).toFixed(1)}" y="${(sy(val) - 3.3).toFixed(1)}" width="6.6" height="6.6" fill="#fff" stroke="#617076" stroke-width="1.7"/>`,
+              `<rect x="${(sx(idx + 1) - 3.3).toFixed(1)}" y="${(sy(val) - 3.3).toFixed(1)}" width="6.6" height="6.6" fill="#fff" stroke="#64748b" stroke-width="1.7"/>`,
           )
           .join("")}
-        <text x="${sx(4) + 7}" y="${sy(2).toFixed(1)}" font-size="10.2" font-weight="600" fill="#617076">Humans (0% at 4, own reviews)</text>
+        <text x="${sx(4) + 7}" y="${sy(2).toFixed(1)}" font-size="10.2" font-weight="600" fill="#64748b">Humans (0% at 4, own reviews)</text>
         ${paths}
       </svg>
     `;
@@ -435,8 +435,8 @@
       </div>
       <div class="rigor-legend">
         <span><i style="background:var(--err)"></i><strong>${Math.round(rigor)}%</strong> core rigor (soundness / experiments)</span>
-        <span><i style="background:#d78b59"></i><strong>${Math.round(otherSub)}%</strong> other substantive flaws</span>
-        <span><i style="background:#c7d1d8"></i><strong>${Math.round(pres)}%</strong> presentation issues</span>
+        <span><i style="background:#e0823d"></i><strong>${Math.round(otherSub)}%</strong> other substantive flaws</span>
+        <span><i style="background:#cbd5e1"></i><strong>${Math.round(pres)}%</strong> presentation issues</span>
       </div>
     `;
   }
@@ -495,14 +495,14 @@
 
     $("#sim-decomp").innerHTML = `
       <svg viewBox="0 0 360 132" role="img" aria-label="Panel error variance decomposition">
-        <text x="0" y="13" font-size="11.5" font-weight="600" fill="#182226">Committee of k = ${k} (${(totalErr * 100).toFixed(0)}% of V remains)</text>
-        <rect x="0" y="22" width="350" height="28" rx="6" fill="#f1efe8"/>
-        <rect x="0" y="22" width="${(sharedPct * 3.5).toFixed(1)}" height="28" rx="6" fill="#b94438"/>
-        <rect x="${(sharedPct * 3.5).toFixed(1)}" y="22" width="${Math.max(1.5, idioPct * 3.5).toFixed(1)}" height="28" rx="4" fill="#225780"/>
-        <rect x="0" y="68" width="10" height="10" rx="2.5" fill="#b94438"/>
-        <text x="16" y="77" font-size="11.5" fill="#3b484d">Shared floor C (${sharedPct.toFixed(0)}% of V · immovable)</text>
-        <rect x="0" y="88" width="10" height="10" rx="2.5" fill="#225780"/>
-        <text x="16" y="97" font-size="11.5" fill="#3b484d">Idiosyncratic (V−C)/k (${idioPct.toFixed(1)}% of V · shrinks as 1/k)</text>
+        <text x="0" y="13" font-size="11.5" font-weight="600" fill="#0f172a">Committee of k = ${k} (${(totalErr * 100).toFixed(0)}% of V remains)</text>
+        <rect x="0" y="22" width="350" height="28" rx="6" fill="#f1f5f9"/>
+        <rect x="0" y="22" width="${(sharedPct * 3.5).toFixed(1)}" height="28" rx="6" fill="#c23b2b"/>
+        <rect x="${(sharedPct * 3.5).toFixed(1)}" y="22" width="${Math.max(1.5, idioPct * 3.5).toFixed(1)}" height="28" rx="4" fill="#1d4f91"/>
+        <rect x="0" y="68" width="10" height="10" rx="2.5" fill="#c23b2b"/>
+        <text x="16" y="77" font-size="11.5" fill="#334155">Shared floor C (${sharedPct.toFixed(0)}% of V · immovable)</text>
+        <rect x="0" y="88" width="10" height="10" rx="2.5" fill="#1d4f91"/>
+        <text x="16" y="97" font-size="11.5" fill="#334155">Idiosyncratic (V−C)/k (${idioPct.toFixed(1)}% of V · shrinks as 1/k)</text>
       </svg>
     `;
 
@@ -518,24 +518,24 @@
 
     $("#sim-curve").innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Asymptotic correlation ceiling vs. mean human rating">
-        <text x="${m.l}" y="12" font-size="10.5" font-weight="600" fill="#3b484d">Corr. with mean human rating (r₁ = 0.58)</text>
+        <text x="${m.l}" y="12" font-size="10.5" font-weight="600" fill="#334155">Corr. with mean human rating (r₁ = 0.58)</text>
         ${[0.5, 0.7, 0.9]
           .map(
             (t) => `
-          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(24,34,38,0.07)"/>
-          <text x="${m.l - 6}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">${t.toFixed(1)}</text>`,
+          <line x1="${m.l}" y1="${sy(t).toFixed(1)}" x2="${W - m.r}" y2="${sy(t).toFixed(1)}" stroke="rgba(15,23,42,0.07)"/>
+          <text x="${m.l - 6}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#64748b">${t.toFixed(1)}</text>`,
           )
           .join("")}
         ${[1, 8, 25, 50]
           .map(
             (t) =>
-              `<text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#617076">k=${t}</text>`,
+              `<text x="${sx(t).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#64748b">k=${t}</text>`,
           )
           .join("")}
-        <line x1="${m.l}" y1="${sy(ceiling).toFixed(1)}" x2="${W - m.r}" y2="${sy(ceiling).toFixed(1)}" stroke="#b94438" stroke-width="1.7" stroke-dasharray="4 3"/>
-        <text x="${W - m.r - 4}" y="${(sy(ceiling) - 5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#8f3026">k→∞ ceiling = ${ceiling.toFixed(2)}</text>
-        <polyline points="${pts.join(" ")}" fill="none" stroke="#225780" stroke-width="2.4"/>
-        <circle cx="${sx(k).toFixed(1)}" cy="${sy(curR).toFixed(1)}" r="5" fill="#225780" stroke="#fff" stroke-width="2"/>
+        <line x1="${m.l}" y1="${sy(ceiling).toFixed(1)}" x2="${W - m.r}" y2="${sy(ceiling).toFixed(1)}" stroke="#c23b2b" stroke-width="1.7" stroke-dasharray="4 3"/>
+        <text x="${W - m.r - 4}" y="${(sy(ceiling) - 5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#991b1b">k→∞ ceiling = ${ceiling.toFixed(2)}</text>
+        <polyline points="${pts.join(" ")}" fill="none" stroke="#1d4f91" stroke-width="2.4"/>
+        <circle cx="${sx(k).toFixed(1)}" cy="${sy(curR).toFixed(1)}" r="5" fill="#1d4f91" stroke="#fff" stroke-width="2"/>
       </svg>
     `;
 
@@ -705,7 +705,7 @@
               <div class="ac-mini-head"><span>Human reviews</span><span class="tag-pill tag-slate">REJECT · matches venue</span></div>
               “${esc(cs.area_chair.H0.excerpts[cid])}”
             </div>
-            <div class="ac-mini" style="border-color:rgba(185,68,56,0.28)">
+            <div class="ac-mini" style="border-color:rgba(194,59,43,0.28)">
               <div class="ac-mini-head"><span>Panel reviews</span><span class="tag-pill tag-err">ACCEPT · false accept</span></div>
               “${esc(cs.area_chair.P0.excerpts[cid])}”
             </div>
