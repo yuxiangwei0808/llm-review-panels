@@ -44,9 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="project.css?v=ab5edcd2" />
-    <script src="data.js?v=f725a66d" defer></script>
-    <script src="project.js?v=3eedb7ac" defer></script>
+    <link rel="stylesheet" href="project.css?v=32b402f3" />
+    <script src="data.js?v=db9c2f77" defer></script>
+    <script src="project.js?v=2b29dbcf" defer></script>
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
@@ -254,6 +254,7 @@
                 </button>
               </div>
               <button
+                id="mech-fig-btn"
                 class="fig-trigger"
                 type="button"
                 data-figure="figures/missed-weaknesses.svg"
@@ -278,9 +279,9 @@
                   <code class="inline-eq">Var(ē<sub>k</sub>) = C + (V−C)/k</code>.
                 </p>
                 <div class="preset-btns">
-                  <button class="chip-btn" type="button" data-sim-preset="human">Humans (ρ=0.22)</button>
-                  <button class="chip-btn" type="button" data-sim-preset="llm">LLMs (ρ=0.61)</button>
-                  <button class="chip-btn" type="button" data-sim-preset="disc">Post-discussion (ρ=0.78)</button>
+                  <button class="chip-btn" type="button" data-sim-preset="human"><span>Humans (ρ<sub>e</sub>=0.19)</span></button>
+                  <button class="chip-btn" type="button" data-sim-preset="llm"><span>LLMs (ρ<sub>e</sub>=0.51)</span></button>
+                  <button class="chip-btn" type="button" data-sim-preset="disc"><span>Post-discussion (ρ<sub>e</sub>=0.72)</span></button>
                 </div>
               </div>
               <div class="sandbox-controls">
@@ -363,9 +364,9 @@
           <div class="card lab-card">
             <div class="card-head card-head-nowrap">
               <div class="card-head-text">
-                <h3 class="card-title">Compare the six tested fixes</h3>
+                <h3 class="card-title">Compare the six fixes &amp; discussion baseline</h3>
                 <p class="card-sub">
-                  Pick a fix to see its pooled effect against a plain revision and an idealized full fix.
+                  Pick an intervention to inspect its empirical effect and comparison baseline.
                 </p>
               </div>
               <button
@@ -399,8 +400,8 @@
               <span class="guide-id num">G1</span>
               <h3>Benchmark discussion against plain averaging</h3>
               <p>
-                Deliberation raised error correlation by <span class="num">+0.14</span> to
-                <span class="num">+0.29</span> without improving scores; keep independent averages
+                Deliberation raised pooled error correlation by <span class="num">+0.14</span> to
+                <span class="num">+0.25</span> without improving scores; keep independent averages
                 unless debate beats them.
               </p>
             </article>
@@ -528,5 +529,11 @@
         </div>
       </div>
     </footer>
+
+    <div class="compare-dock" role="region" aria-label="Compare page layouts">
+      <span class="compare-label">Layout</span>
+      <span class="compare-pill active">Current</span>
+      <a class="compare-pill" id="compare-switch" href="preview.html">Revised preview ↗</a>
+    </div>
   </body>
 </html>

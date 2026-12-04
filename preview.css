@@ -1,0 +1,486 @@
+/* Part 2 Revised Preview styles (layered cleanly over project.css) */
+
+.preview-banner {
+  background: var(--llm-soft);
+  border-bottom: 1px solid rgba(34, 87, 128, 0.16);
+  font-size: 12.5px;
+  color: var(--llm-d);
+}
+.preview-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 8px;
+}
+.preview-banner a {
+  font-weight: 650;
+  color: var(--llm-d);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid rgba(34, 87, 128, 0.22);
+}
+.preview-banner a:hover {
+  background: var(--llm);
+  color: #fff;
+}
+
+/* 1. High-contrast responsive 4-stage parallel overview */
+.pv-overview-title {
+  font-family: var(--sans);
+  font-size: 16.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  margin: 0;
+}
+.pv-human-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.pv-human-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--human-soft);
+  border: 1px solid rgba(31, 110, 88, 0.22);
+  color: var(--human-d);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.pv-human-pill:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  right: -11px;
+  font-size: 11px;
+  color: rgba(31, 110, 88, 0.65);
+  z-index: 2;
+}
+.pv-branch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 9px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--llm-d);
+}
+.pv-branch-line {
+  flex: 1;
+  height: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(34, 87, 128, 0.35) 0 5px,
+    transparent 5px 9px
+  );
+}
+.pv-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+.pv-stage-btn {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 13px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+.pv-stage-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.pv-stage-btn[aria-selected="true"] {
+  border-color: var(--llm);
+  background: var(--surface);
+  box-shadow: 0 5px 14px -9px rgba(34, 87, 128, 0.4);
+}
+.pv-stage-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pv-stage-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font: 700 10.5px var(--mono);
+  background: var(--llm-soft);
+  color: var(--llm-d);
+  flex-shrink: 0;
+}
+.pv-stage-btn[aria-selected="true"] .pv-stage-num {
+  background: var(--llm);
+  color: #fff;
+}
+.pv-stage-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.pv-stage-sub {
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.38;
+}
+.pv-stage-outcome {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  background: var(--err-soft);
+  color: var(--err-d);
+  border: 1px solid rgba(185, 68, 56, 0.18);
+  text-align: center;
+}
+.pv-stage-outcome.is-amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: rgba(179, 102, 23, 0.2);
+}
+.pv-stage-caption {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--rule);
+}
+
+/* 2. Shared-Evidence Knockout Callout & Held-out Note */
+.pv-knockout {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  background: var(--surface);
+  border: 1px solid rgba(185, 68, 56, 0.24);
+  border-left: 4px solid var(--err);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.pv-knockout-badge {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--err-soft);
+  color: var(--err-d);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pv-knockout p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.pv-heldout-note {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.is-preview #rigor-summary .card-footnote {
+  display: none;
+}
+
+/* 3. At-a-Glance 6-Row Remedies Comparison Matrix */
+.pv-matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}
+.pv-matrix-legend-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.pv-mark-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+.pv-mark-swatch.plain {
+  border-left: 2px solid var(--ink-2);
+}
+.pv-mark-swatch.over {
+  border-left: 2px dashed var(--err);
+}
+
+.pv-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pv-matrix-head {
+  display: grid;
+  grid-template-columns: minmax(195px, 1.55fr) 74px 118px minmax(145px, 1.1fr) 90px 104px;
+  gap: 10px;
+  align-items: end;
+  padding: 0 12px 8px;
+  border-bottom: 1.5px solid var(--border-strong);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.pv-matrix-head span:nth-child(n + 5) {
+  text-align: right;
+}
+.pv-matrix-rows {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.pv-row {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(195px, 1.55fr) 74px 118px minmax(145px, 1.1fr) 90px 104px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.pv-row:hover {
+  background: var(--bg);
+  border-color: var(--border);
+}
+.pv-row[aria-pressed="true"] {
+  background: var(--llm-soft);
+  border-color: rgba(34, 87, 128, 0.32);
+}
+.pv-row.is-ref {
+  background: rgba(185, 68, 56, 0.045);
+  border: 1px dashed rgba(185, 68, 56, 0.25);
+}
+.pv-row.is-ref[aria-pressed="true"] {
+  background: var(--err-soft);
+  border-style: solid;
+  border-color: rgba(185, 68, 56, 0.45);
+}
+.pv-row-name {
+  display: grid;
+  gap: 2px;
+}
+.pv-row-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.pv-row-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.pv-lever-tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--llm);
+}
+.pv-lever-tag.t-amber {
+  color: var(--amber);
+}
+.pv-lever-tag.t-err {
+  color: var(--err-d);
+}
+.pv-lever-tag.t-human {
+  color: var(--human-d);
+}
+
+.pv-fell-cell {
+  display: grid;
+  gap: 3px;
+}
+.pv-fell-track {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--panel);
+}
+.pv-fell-fill {
+  position: absolute;
+  left: 0;
+  top: 1.5px;
+  bottom: 1.5px;
+  border-radius: 999px;
+}
+.pv-fell-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 0;
+  z-index: 2;
+}
+.pv-fell-mark.plain {
+  border-left: 1.5px solid rgba(59, 72, 77, 0.55);
+}
+.pv-fell-mark.over {
+  border-left: 1.5px dashed var(--err);
+}
+.pv-fell-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.pv-fell-num.is-over {
+  color: var(--err-d);
+}
+.pv-num-cell {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pv-num-cell.good {
+  color: var(--human-d);
+}
+.pv-num-cell.bad {
+  color: var(--err-d);
+}
+.pv-num-cell.flat {
+  color: var(--muted);
+}
+.pv-row-drawer {
+  margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 11px;
+  background: var(--panel);
+  display: grid;
+  gap: 5px;
+}
+.pv-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.pv-drawer-scope {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.pv-mob-k {
+  display: none;
+}
+
+/* 4. Responsive + Mobile Sticky Nav (keeps horizontal pills visible!) */
+@media (max-width: 900px) {
+  .pv-human-rail {
+    display: none;
+  }
+  .pv-stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pv-matrix-head {
+    display: none;
+  }
+  .pv-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    padding: 12px;
+  }
+  .pv-row-name {
+    grid-column: 1 / -1;
+  }
+  .pv-fell-cell {
+    grid-column: 1 / -1;
+  }
+  .pv-num-cell {
+    text-align: left;
+  }
+  .pv-mob-k {
+    display: block;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pv-stage-grid {
+    grid-template-columns: 1fr;
+  }
+  .pv-knockout {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  /* Keep compact horizontally scrollable nav links visible on phones */
+  .is-preview .topbar-inner {
+    height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-block: 8px;
+  }
+  .is-preview .topnav {
+    display: flex;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .is-preview .topnav a {
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+}

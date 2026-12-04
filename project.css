@@ -499,6 +499,10 @@ sup {
   background: var(--amber-soft);
   color: var(--amber);
 }
+.tag-slate {
+  background: #edf1f5;
+  color: #334155;
+}
 
 .legend-inline {
   display: flex;
@@ -839,7 +843,7 @@ sup {
   background: #c86d1f;
 }
 .dot-badge.rej {
-  background: var(--llm);
+  background: #475569;
 }
 .dot-badge.moved {
   box-shadow: 0 0 0 2px var(--ink);
@@ -1034,7 +1038,16 @@ sup {
 }
 .lab-output {
   display: grid;
-  gap: 14px;
+  gap: 12px;
+}
+.lab-scope {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
 }
 .lab-meters {
   display: grid;
@@ -1398,5 +1411,58 @@ sup {
   }
   .pipeline-diagram svg {
     min-width: 560px;
+  }
+}
+
+/* Floating compare dock (Current vs. Revised Preview) */
+.compare-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px 5px 11px;
+  border-radius: 999px;
+  background: rgba(24, 34, 38, 0.92);
+  color: #fff;
+  box-shadow: 0 8px 24px -8px rgba(24, 34, 38, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12px;
+}
+.compare-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.68);
+  margin-right: 4px;
+}
+.compare-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.compare-pill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.compare-pill.active {
+  background: #fff;
+  color: var(--ink);
+}
+@media (max-width: 600px) {
+  .compare-dock {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 10px;
   }
 }
